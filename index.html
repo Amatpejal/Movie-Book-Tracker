@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WatchVault" />
+  <meta name="description" content="Multi-User Movie, TV Series, Anime & Novel Tracker PWA" />
+  <title>WatchVault — Multi-User Media & Novel Tracker</title>
+
+  <!-- Inline PWA Manifest for Installability ("Add to Home Screen") -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22WatchVault%20Media%20%26%20Novel%20Tracker%22%2C%22short_name%22%3A%22WatchVault%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23090d16%22%2C%22theme_color%22%3A%22%236366f1%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20512%20512'%3E%3Crect%20width%3D'512'%20height%3D'512'%20rx%3D'112'%20fill%3D'%234f46e5'%2F%3E%3Cpath%20d%3D'M176%20144l192%20112-192%20112V144z'%20fill%3D'%23ffffff'%2F%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { slate: { 950: '#090d16' } }
+        }
+      }
+    };
+  </script>
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // =========================================================================
+    // 1. INLINE SVG ICONS (Zero external icon dependency issues)
+    // =========================================================================
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const icons = {
+        play: <polygon points="6 3 20 12 6 21 6 3" />,
+        film: <><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/></>,
+        tv: <><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></>,
+        sparkles: <><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></>,
+        book: <><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></>,
+        search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
+        plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
+        minus: <path d="M5 12h14" />,
+        star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
+        settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></>,
+        help: <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></>,
+        user: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
+        users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+        cloud: <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />,
+        check: <polyline points="20 6 9 17 4 12" />,
+        x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+        edit: <><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></>,
+        trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>,
+        copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
+        download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>,
+        upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></>,
+        logOut: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>,
+        smartphone: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
+        key: <><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></>,
+        alert: <><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>,
+        repeat: <><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></>,
+        calendar: <><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>,
+      };
+
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {icons[name] || null}
+        </svg>
+      );
+    };
+
+    // =========================================================================
+    // 2. CONSTANTS, SAMPLE DATA & HELPERS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      ITEMS: 'watchvault_v2_items',
+      SETTINGS: 'watchvault_v2_settings',
+    };
+
+    const MEDIA_TYPES = [
+      { id: 'all', label: 'All', icon: null },
+      { id: 'movie', label: 'Movies', icon: 'film' },
+      { id: 'tv', label: 'TV Series', icon: 'tv' },
+      { id: 'anime', label: 'Anime', icon: 'sparkles' },
+      { id: 'novel', label: 'Novels', icon: 'book' },
+    ];
+
+    const STATUS_OPTIONS = [
+      { id: 'watching', label: 'Watching / Reading', shortLabel: 'Active', color: 'text-indigo-300 bg-indigo-500/15 border-indigo-500/30' },
+      { id: 'plan', label: 'Plan to Watch / Read', shortLabel: 'Planned', color: 'text-sky-300 bg-sky-500/15 border-sky-500/30' },
+      { id: 'completed', label: 'Completed', shortLabel: 'Completed', color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' },
+      { id: 'on_hold', label: 'On Hold', shortLabel: 'On Hold', color: 'text-amber-300 bg-amber-500/15 border-amber-500/30' },
+      { id: 'dropped', label: 'Dropped', shortLabel: 'Dropped', color: 'text-rose-300 bg-rose-500/15 border-rose-500/30' },
+    ];
+
+    const PLATFORMS = [
+      'Netflix', 'Crunchyroll', 'iQIYI', 'YouTube', 'Sooka', 'Disney+',
+      'Prime Video', 'Webnovel', 'Kindle / Kobo', 'NovelUpdates', 'Bilibili', 'Physical / Local'
+    ];
+
+    const getTodayISO = () => {
+      const d = new Date();
+      const tzOffset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
+    };
+
+    const formatDisplayDate = (isoStr) => {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (Number.isNaN(d.getTime())) return isoStr;
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+
+    const SAMPLE_ITEMS = [
+      {
+        id: 'demo-1',
+        title: 'Lord of the Mysteries',
+        type: 'novel',
+        status: 'watching',
+        currentProgress: 412,
+        totalProgress: 1432,
+        currentVolume: 2,
+        totalVolumes: 8,
+        author: 'Cuttlefish That Loves Diving',
+        rating: 9.8,
+        platform: 'Webnovel',
+        year: '2018',
+        poster: 'https://covers.openlibrary.org/b/olid/OL38689143M-L.jpg',
+        notes: 'Volume 2 Faceless arc is peak worldbuilding.',
+        rewatchCount: 1,
+        startDate: '2026-11-02',
+        completedDate: '',
+        watchHistory: ['2025-08-19'],
+        isSample: true,
+        updatedAt: Date.now() - 1200000,
+      },
+      {
+        id: 'demo-2',
+        title: 'Frieren: Beyond Journey’s End',
+        type: 'anime',
+        status: 'completed',
+        currentProgress: 28,
+        totalProgress: 28,
+        currentVolume: 1,
+        totalVolumes: 1,
+        author: '',
+        rating: 9.5,
+        platform: 'Netflix',
+        year: '2023',
+        poster: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-gHSraOSa0nBG.jpg',
+        notes: 'Incredible soundtrack and emotional pacing.',
+        rewatchCount: 2,
+        startDate: '2026-09-10',
+        completedDate: '2026-10-04',
+        watchHistory: ['2024-03-23', '2025-01-15'],
+        isSample: true,
+        updatedAt: Date.now() - 86400000,
+      },
+      {
+        id: 'demo-3',
+        title: 'Severance',
+        type: 'tv',
+        status: 'watching',
+        currentProgress: 7,
+        totalProgress: 10,
+        currentVolume: 2,
+        totalVolumes: 2,
+        author: '',
+        rating: 9.2,
+        platform: 'Prime Video',
+        year: '2022',
+        poster: 'https://image.tmdb.org/t/p/w500/lFf6LLrQjYldcZItzOkGmMMigP7.jpg',
+        notes: 'Season 2 mystery keeps escalating.',
+        rewatchCount: 0,
+        startDate: '2026-12-01',
+        completedDate: '',
+        watchHistory: [],
+        isSample: true,
+        updatedAt: Date.now() - 3600000 * 5,
+      },
+      {
+        id: 'demo-4',
+        title: 'Dune: Part Two',
+        type: 'movie',
+        status: 'completed',
+        currentProgress: 1,
+        totalProgress: 1,
+        currentVolume: 1,
+        totalVolumes: 1,
+        author: '',
+        rating: 9.0,
+        platform: 'Netflix',
+        year: '2024',
+        poster: 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+        notes: 'Watched in IMAX—unforgettable visuals.',
+        rewatchCount: 1,
+        startDate: '2026-06-14',
+        completedDate: '2026-06-14',
+        watchHistory: ['2024-03-02'],
+        isSample: true,
+        updatedAt: Date.now() - 86400000 * 4,
+      },
+    ];
+
+    const USER_ISOLATED_RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each signed-in user can ONLY read/write their own private library
+    match /watch_vault_users/{userId}/items/{itemId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    // Optional shared/private Room Vault fallback
+    match /watch_vault_rooms/{roomId}/items/{itemId} {
+      allow read, write: if true;
+    }
+  }
+}`;
+
+    const getFallbackPoster = (title = 'Media', type = 'movie') => {
+      const palette = {
+        novel: '%2310b981',
+        anime: '%238b5cf6',
+        tv: '%230ea5e9',
+        movie: '%23f59e0b',
+      };
+      const accent = palette[type] || '%236366f1';
+      const label = encodeURIComponent((title || 'WatchVault').slice(0, 20));
+      return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450' viewBox='0 0 300 450'><rect width='300' height='450' fill='%231e293b'/><rect x='18' y='18' width='264' height='414' rx='18' fill='${accent}' fill-opacity='0.18' stroke='${accent}' stroke-width='2'/><text x='150' y='215' fill='%23f8fafc' font-family='sans-serif' font-size='18' font-weight='bold' text-anchor='middle'>${label}</text><text x='150' y='246' fill='%2394a3b8' font-family='sans-serif' font-size='12' text-anchor='middle'>${type.toUpperCase()}</text></svg>`;
+    };
+
+    function parseFirebaseConfig(raw) {
+      if (!raw || !raw.trim()) return null;
+      let cleaned = raw.trim()
+        .replace(/^(const|let|var)\s+\w+\s*=\s*/, '')
+        .replace(/;$/, '')
+        .trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        const jsonified = cleaned
+          .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        return JSON.parse(jsonified);
+      }
+    }
+
+    // =========================================================================
+    // 3. MAIN APPLICATION COMPONENT
+    // =========================================================================
+    function App() {
+      // Watchlist Items
+      const [items, setItems] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.ITEMS);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {}
+        return SAMPLE_ITEMS;
+      });
+
+      // App & Multi-User Settings
+      const [settings, setSettings] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (saved) return JSON.parse(saved);
+        } catch (e) {}
+        return {
+          tmdbKey: '',
+          firebaseConfigRaw: '',
+          syncMode: 'auth', // 'auth' (multi-user Firebase Auth) | 'room' (shared/private Room ID)
+          syncRoomId: 'family-vault-01',
+          cloudEnabled: false,
+        };
+      });
+
+      // Filters & Search
+      const [mediaFilter, setMediaFilter] = useState('all');
+      const [statusFilter, setStatusFilter] = useState('all');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [sortBy, setSortBy] = useState('updatedAt');
+
+      // Modals
+      const [isAddOpen, setIsAddOpen] = useState(false);
+      const [editingItem, setEditingItem] = useState(null);
+      const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+      const [isHelpOpen, setIsHelpOpen] = useState(false);
+      const [helpDefaultTab, setHelpDefaultTab] = useState('quickstart');
+      const [completionPrompt, setCompletionPrompt] = useState(null);
+
+      // Firebase Multi-User Auth & Firestore State
+      const [fbServices, setFbServices] = useState(null); // { app, auth, db, firestoreFns, authFns }
+      const [currentUser, setCurrentUser] = useState(null);
+      const [syncStatus, setSyncStatus] = useState('local'); // 'local' | 'connecting' | 'auth_required' | 'synced' | 'error'
+      const [syncError, setSyncError] = useState('');
+      const collectionRef = useRef(null);
+      const isRemoteUpdate = useRef(false);
+
+      // Toasts
+      const [toasts, setToasts] = useState([]);
+      const showToast = useCallback((msg, type = 'info') => {
+        const id = Date.now() + Math.random();
+        setToasts((prev) => [...prev, { id, msg, type }]);
+        setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3400);
+      }, []);
+
+      // Persist to localStorage
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings)); } catch (e) {}
+      }, [settings]);
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items)); } catch (e) {}
+      }, [items]);
+
+      // =========================================================================
+      // 5. ITEM CRUD & EPISODE / CHAPTER / VOLUME / REWATCH STEPPERS
+      // =========================================================================
+      const handleAddItem = (data) => {
+        const now = Date.now();
+        const today = getTodayISO();
+        const isMovie = data.type === 'movie';
+        const totalP = Number(data.totalProgress) || (isMovie ? 1 : 0);
+        const curP = data.status === 'completed' && totalP > 0 ? totalP : Number(data.currentProgress) || 0;
+
+        const resolvedStart =
+          data.startDate !== undefined
+            ? data.startDate
+            : data.status === 'watching' || data.status === 'completed'
+            ? today
+            : '';
+
+        const resolvedCompleted =
+          data.completedDate !== undefined
+            ? data.completedDate
+            : data.status === 'completed'
+            ? today
+            : '';
+
+        const newItem = {
+          id: 'wv-' + now + '-' + Math.random().toString(36).slice(2, 7),
+          title: data.title.trim(),
+          type: data.type || 'movie',
+          status: data.status || 'watching',
+          currentProgress: curP,
+          totalProgress: totalP,
+          currentVolume: Number(data.currentVolume) || 1,
+          totalVolumes: Number(data.totalVolumes) || 0,
+          author: data.author || '',
+          rating: Number(data.rating) || 0,
+          platform: data.platform || 'Netflix',
+          year: data.year || '',
+          poster: data.poster || '',
+          notes: data.notes || '',
+          rewatchCount: Math.max(0, Number(data.rewatchCount) || 0),
+          startDate: resolvedStart,
+          completedDate: resolvedCompleted,
+          watchHistory: Array.isArray(data.watchHistory) ? data.watchHistory : [],
+          updatedAt: now,
+        };
+
+        setItems((prev) => [newItem, ...prev]);
+        mirrorToCloud('upsert', newItem);
+        showToast(`Added "${newItem.title}"`, 'success');
+      };
+
+      const handleSaveEdit = (updated) => {
+        const today = getTodayISO();
+        let nextCompletedDate = updated.completedDate || '';
+        let nextStartDate = updated.startDate || '';
+
+        if (updated.status === 'completed' && !nextCompletedDate) {
+          nextCompletedDate = today;
+        }
+        if ((updated.status === 'watching' || updated.status === 'completed') && !nextStartDate) {
+          nextStartDate = today;
+        }
+
+        const stamped = {
+          ...updated,
+          rewatchCount: Math.max(0, Number(updated.rewatchCount) || 0),
+          startDate: nextStartDate,
+          completedDate: nextCompletedDate,
+          watchHistory: Array.isArray(updated.watchHistory) ? updated.watchHistory : [],
+          updatedAt: Date.now(),
+        };
+        setItems((prev) => prev.map((it) => (it.id === stamped.id ? stamped : it)));
+        mirrorToCloud('upsert', stamped);
+        setEditingItem(null);
+        showToast(`Saved "${stamped.title}"`, 'success');
+      };
+
+      const handleDeleteItem = (id, title) => {
+        setItems((prev) => prev.filter((it) => it.id !== id));
+        mirrorToCloud('delete', id);
+        setEditingItem(null);
+        showToast(`Removed "${title}"`, 'info');
+      };
+
+      // One-tap Rewatch / Reread workflow on Completed cards
+      const handleStartRewatch = (item) => {
+        const today = getTodayISO();
+        const prevHistory = Array.isArray(item.watchHistory) ? [...item.watchHistory] : [];
+        if (item.completedDate && !prevHistory.includes(item.completedDate)) {
+          prevHistory.push(item.completedDate);
+        }
+
+        const nextRewatchCount = (Number(item.rewatchCount) || 0) + 1;
+        const updated = {
+          ...item,
+          status: 'watching',
+          currentProgress: 0,
+          currentVolume: item.type === 'novel' ? 1 : item.currentVolume || 1,
+          rewatchCount: nextRewatchCount,
+          startDate: today,
+          completedDate: '',
+          watchHistory: prevHistory,
+          updatedAt: Date.now(),
+        };
+
+        setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
+        mirrorToCloud('upsert', updated);
+        const verb = item.type === 'novel' ? 'reread' : 'rewatch';
+        showToast(`Started ${verb} #${nextRewatchCount} of "${item.title}"!`, 'success');
+      };
+
+      // Stepper for Episodes (TV/Anime), Chapters (Novels), or Toggle (Movies)
+      const handleStepProgress = (item, delta, field = 'currentProgress') => {
+        const today = getTodayISO();
+
+        if (item.type === 'movie') {
+          const nextDone = item.status !== 'completed';
+          const updated = {
+            ...item,
+            status: nextDone ? 'completed' : 'plan',
+            currentProgress: nextDone ? 1 : 0,
+            totalProgress: 1,
+            startDate: nextDone ? (item.startDate || today) : item.startDate || '',
+            completedDate: nextDone ? today : '',
+            updatedAt: Date.now(),
+          };
+          setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
+          mirrorToCloud('upsert', updated);
+          showToast(nextDone ? `Marked "${item.title}" Watched` : `Marked "${item.title}" Unwatched`, 'success');
+          return;
+        }
+
+        const isVol = field === 'currentVolume';
+        const maxVal = isVol
+          ? (item.totalVolumes > 0 ? item.totalVolumes : 9999)
+          : (item.totalProgress > 0 ? item.totalProgress : 99999);
+        const curVal = Number(item[field]) || 0;
+        const nextVal = Math.max(0, Math.min(maxVal, curVal + delta));
+        if (nextVal === curVal) return;
+
+        let nextStatus = item.status;
+        let nextStartDate = item.startDate || '';
+        if (delta > 0 && item.status === 'plan') {
+          nextStatus = 'watching';
+          if (!nextStartDate) nextStartDate = today;
+        }
+
+        const updated = {
+          ...item,
+          [field]: nextVal,
+          status: nextStatus,
+          startDate: nextStartDate,
+          updatedAt: Date.now(),
+        };
+
+        setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
+        mirrorToCloud('upsert', updated);
+
+        // Prompt completion when reaching final chapter/episode
+        if (!isVol && delta > 0 && item.totalProgress > 0 && nextVal === item.totalProgress && item.status !== 'completed') {
+          setCompletionPrompt(updated);
+        }
+      };
+
+      const confirmCompletion = (item) => {
+        const today = getTodayISO();
+        const updated = {
+          ...item,
+          status: 'completed',
+          startDate: item.startDate || today,
+          completedDate: item.completedDate || today,
+          updatedAt: Date.now(),
+        };
+        setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
+        mirrorToCloud('upsert', updated);
+        setCompletionPrompt(null);
+        showToast(`Completed "${item.title}"!`, 'success');
+      };
+
+      const handleClearDemo = () => {
+        const demos = items.filter((i) => i.isSample);
+        setItems((prev) => prev.filter((i) => !i.isSample));
+        demos.forEach((d) => mirrorToCloud('delete', d.id));
+        showToast('Sample items cleared', 'info');
+      };
+
+      // =========================================================================
+      // 6. COMPUTED STATS & FILTERED LIST
+      // =========================================================================
+      const stats = useMemo(() => {
+        return {
+          total: items.length,
+          active: items.filter((i) => i.status === 'watching').length,
+          completed: items.filter((i) => i.status === 'completed').length,
+          novels: items.filter((i) => i.type === 'novel').length,
+          animeTvMovies: items.filter((i) => i.type !== 'novel').length,
+        };
+      }, [items]);
+
+      const filteredItems = useMemo(() => {
+        return items
+          .filter((item) => {
+            if (mediaFilter !== 'all' && item.type !== mediaFilter) return false;
+            if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+            if (searchQuery.trim()) {
+              const q = searchQuery.toLowerCase();
+              const hit =
+                (item.title || '').toLowerCase().includes(q) ||
+                (item.author || '').toLowerCase().includes(q) ||
+                (item.platform || '').toLowerCase().includes(q) ||
+                (item.notes || '').toLowerCase().includes(q);
+              if (!hit) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (sortBy === 'title') return (a.title || '').localeCompare(b.title || '');
+            if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+            if (sortBy === 'completedDate') {
+              const da = a.completedDate || '';
+              const db = b.completedDate || '';
+              if (db !== da) return db.localeCompare(da);
+              return (b.updatedAt || 0) - (a.updatedAt || 0);
+            }
+            if (sortBy === 'rewatchCount') {
+              const ra = Number(a.rewatchCount) || 0;
+              const rb = Number(b.rewatchCount) || 0;
+              if (rb !== ra) return rb - ra;
+              return (b.updatedAt || 0) - (a.updatedAt || 0);
+            }
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          });
+      }, [items, mediaFilter, statusFilter, searchQuery, sortBy]);
+
+      const openHelpAt = (tab = 'quickstart') => {
+        setHelpDefaultTab(tab);
+        setIsHelpOpen(true);
+      };
+
+      // =========================================================================
+      // 7. RENDER UI
+      // =========================================================================
+      return (
+        <div className="min-h-screen pb-24 sm:pb-12 flex flex-col">
+          {/* STICKY TOP NAVBAR */}
+          <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
+            <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+              {/* Brand */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                  <Icon name="play" className="w-4 h-4 text-white fill-white ml-0.5" />
+                </div>
+                <div>
+                  <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
+                    WatchVault
+                  </h1>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Movies • TV • Anime • Novels</p>
+                </div>
+              </div>
+
+              {/* Action Controls: User/Sync Badge + Help Guide + Add + Settings */}
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {/* Multi-User / Cloud Status Pill */}
+                <button
+                  onClick={() => setIsSettingsOpen(true)}
+                  title="Account & Cloud Sync Settings"
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition ${
+                    syncStatus === 'synced'
+                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                      : syncStatus === 'auth_required'
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      : syncStatus === 'error'
+                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      syncStatus === 'synced'
+                        ? 'bg-emerald-400 animate-pulse'
+                        : syncStatus === 'auth_required'
+                        ? 'bg-amber-400'
+                        : syncStatus === 'error'
+                        ? 'bg-rose-400'
+                        : 'bg-slate-500'
+                    }`}
+                  />
+                  <span className="max-w-[95px] truncate hidden sm:inline">
+                    {syncStatus === 'synced'
+                      ? currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Synced'
+                      : syncStatus === 'auth_required'
+                      ? 'Sign In'
+                      : syncStatus === 'error'
+                      ? 'Sync Error'
+                      : 'Local Mode'}
+                  </span>
+                  <Icon name={currentUser ? 'user' : 'users'} className="w-3.5 h-3.5 sm:hidden" />
+                </button>
+
+                {/* BUILT-IN HELP GUIDE BUTTON */}
+                <button
+                  onClick={() => openHelpAt('quickstart')}
+                  aria-label="Help Guide"
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition"
+                >
+                  <Icon name="help" className="w-4 h-4" />
+                  <span className="hidden sm:inline">Help Guide</span>
+                </button>
+
+                {/* Add Title Button */}
+                <button
+                  onClick={() => setIsAddOpen(true)}
+                  className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition"
+                >
+                  <Icon name="plus" className="w-4 h-4" />
+                  <span>Add</span>
+                </button>
+
+                {/* Settings Button */}
+                <button
+                  onClick={() => setIsSettingsOpen(true)}
+                  aria-label="Settings"
+                  className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
+                >
+                  <Icon name="settings" className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN BODY */}
+          <main className="flex-1 max-w-6xl w-full mx-auto px-4 pt-4 space-y-4">
+            {/* SUMMARY METRICS STRIP */}
+            <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3">
+                <div className="text-[11px] text-slate-400 font-medium">Total Library</div>
+                <div className="text-xl font-bold text-white mt-0.5">{stats.total}</div>
+              </div>
+              <div className="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3">
+                <div className="text-[11px] text-indigo-400 font-medium">Watching / Reading</div>
+                <div className="text-xl font-bold text-white mt-0.5">{stats.active}</div>
+              </div>
+              <div className="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3">
+                <div className="text-[11px] text-emerald-400 font-medium">Novels & Books</div>
+                <div className="text-xl font-bold text-white mt-0.5">{stats.novels}</div>
+              </div>
+              <div className="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3">
+                <div className="text-[11px] text-amber-400 font-medium">Completed</div>
+                <div className="text-xl font-bold text-white mt-0.5">{stats.completed}</div>
+              </div>
+            </section>
+
+            {/* Sign-In Prompt Banner when Multi-User Auth Mode is Enabled */}
+            {syncStatus === 'auth_required' && (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200">
+                <span>Multi-User Cloud Sync is enabled. Sign in to load your private user library.</span>
+                <button
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition"
+                >
+                  Sign In / Register
+                </button>
+              </div>
+            )}
+
+            {/* Demo Items Banner */}
+            {items.some((i) => i.isSample) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-indigo-950/45 border border-indigo-500/30 text-xs text-indigo-200">
+                <span>Showing starter titles across Novels, Anime, TV & Movies.</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => openHelpAt('quickstart')}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition"
+                  >
+                    Open Help Guide
+                  </button>
+                  <button
+                    onClick={handleClearDemo}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 font-semibold transition"
+                  >
+                    Clear Samples
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* FILTER BAR: CATEGORY PILLS + SEARCH + SORT */}
+            <section className="space-y-2.5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+                {/* Media Category Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {MEDIA_TYPES.map((m) => {
+                    const active = mediaFilter === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => setMediaFilter(m.id)}
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                          active
+                            ? 'bg-white text-slate-950 shadow-sm'
+                            : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                        }`}
+                      >
+                        {m.icon && <Icon name={m.icon} className="w-3.5 h-3.5" />}
+                        <span>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Search & Sort */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 md:w-64">
+                    <Icon name="search" className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter title, author, platform..."
+                      className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                      >
+                        <Icon name="x" className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Sort order"
+                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="updatedAt">Recently Updated</option>
+                    <option value="completedDate">Completion Date</option>
+                    <option value="rating">Highest Rated</option>
+                    <option value="rewatchCount">Most Rewatched / Reread</option>
+                    <option value="title">Title (A – Z)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Status Tabs */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-800/80 pb-2.5">
+                <button
+                  onClick={() => setStatusFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+                    statusFilter === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                  }`}
+                >
+                  All ({items.filter((i) => mediaFilter === 'all' || i.type === mediaFilter).length})
+                </button>
+                {STATUS_OPTIONS.map((st) => {
+                  const count = items.filter(
+                    (i) => i.status === st.id && (mediaFilter === 'all' || i.type === mediaFilter)
+                  ).length;
+                  const active = statusFilter === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      onClick={() => setStatusFilter(st.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 ${
+                        active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                      }`}
+                    >
+                      <span>{st.shortLabel}</span>
+                      <span className={`px-1.5 rounded-full text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* CARDS GRID */}
+            {filteredItems.length === 0 ? (
+              <div className="py-16 px-4 text-center bg-slate-900/40 border border-dashed border-slate-800 rounded-3xl">
+                <h3 className="text-base font-bold text-white">No matching titles</h3>
+                <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+                  Search AniList, Open Library, or TMDB to add movies, series, anime, or light novels.
+                </p>
+                <div className="flex items-center justify-center gap-2 mt-4">
+                  <button
+                    onClick={() => setIsAddOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                  >
+                    <Icon name="plus" className="w-4 h-4" />
+                    <span>Add Title</span>
+                  </button>
+                  <button
+                    onClick={() => openHelpAt('quickstart')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                  >
+                    <Icon name="help" className="w-4 h-4" />
+                    <span>How It Works</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {filteredItems.map((item) => (
+                  <MediaCard
+                    key={item.id}
+                    item={item}
+                    onStep={handleStepProgress}
+                    onRewatch={handleStartRewatch}
+                    onEdit={() => setEditingItem(item)}
+                  />
+                ))}
+              </section>
+            )}
+          </main>
+
+          {/* MOBILE BOTTOM NAVIGATION */}
+          <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/90 backdrop-blur-xl border-t border-slate-800/90 px-2 py-1.5 flex items-center justify-around">
+            <button
+              onClick={() => setMediaFilter('all')}
+              className="flex flex-col items-center gap-1 py-1 px-3 text-[11px] font-medium text-indigo-400"
+            >
+              <Icon name="film" className="w-5 h-5" />
+              <span>Library</span>
+            </button>
+
+            <button
+              onClick={() => setIsAddOpen(true)}
+              className="flex flex-col items-center gap-1 py-1 px-3 text-[11px] font-semibold text-white"
+            >
+              <div className="w-8 h-8 -mt-4 rounded-full bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/40 border-2 border-slate-950">
+                <Icon name="plus" className="w-4 h-4" />
+              </div>
+              <span className="text-indigo-300">Add</span>
+            </button>
+
+            <button
+              onClick={() => openHelpAt('quickstart')}
+              className="flex flex-col items-center gap-1 py-1 px-3 text-[11px] font-medium text-slate-300"
+            >
+              <Icon name="help" className="w-5 h-5 text-indigo-400" />
+              <span>Help</span>
+            </button>
+
+            <button
+              onClick={() => setIsSettingsOpen(true)}
+              className="flex flex-col items-center gap-1 py-1 px-3 text-[11px] font-medium text-slate-300"
+            >
+              <Icon name="settings" className="w-5 h-5" />
+              <span>Account</span>
+            </button>
+          </nav>
+
+          {/* COMPLETION PROMPT MODAL */}
+          {completionPrompt && (
+            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl animate-fade-up">
+                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-3">
+                  <Icon name="check" className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold text-white">Mark as Completed?</h3>
+                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  You reached {completionPrompt.type === 'novel' ? 'Chapter' : 'Episode'}{' '}
+                  <strong className="text-slate-200">{completionPrompt.currentProgress}/{completionPrompt.totalProgress}</strong> of{' '}
+                  <strong className="text-white">{completionPrompt.title}</strong>.
+                </p>
+                <div className="flex items-center gap-2 mt-5">
+                  <button
+                    onClick={() => setCompletionPrompt(null)}
+                    className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                  >
+                    Keep Active
+                  </button>
+                  <button
+                    onClick={() => confirmCompletion(completionPrompt)}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
+                  >
+                    Complete
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ADD MODAL */}
+          {isAddOpen && (
+            <AddMediaModal
+              tmdbKey={settings.tmdbKey}
+              onClose={() => setIsAddOpen(false)}
+              onAdd={handleAddItem}
+              onOpenHelp={(tab) => {
+                setIsAddOpen(false);
+                openHelpAt(tab);
+              }}
+            />
+          )}
+
+          {/* EDIT MODAL */}
+          {editingItem && (
+            <EditMediaModal
+              item={editingItem}
+              onClose={() => setEditingItem(null)}
+              onSave={handleSaveEdit}
+              onDelete={handleDeleteItem}
+            />
+          )}
+
+          {/* SETTINGS & MULTI-USER AUTH MODAL */}
+          {isSettingsOpen && (
+            <SettingsModal
+              settings={settings}
+              setSettings={setSettings}
+              fbServices={fbServices}
+              currentUser={currentUser}
+              syncStatus={syncStatus}
+              syncError={syncError}
+              items={items}
+              setItems={setItems}
+              collectionRef={collectionRef}
+              showToast={showToast}
+              onOpenHelp={(tab) => {
+                setIsSettingsOpen(false);
+                openHelpAt(tab);
+              }}
+              onClose={() => setIsSettingsOpen(false)}
+            />
+          )}
+
+          {/* BUILT-IN HELP GUIDE MODAL */}
+          {isHelpOpen && (
+            <HelpGuideModal
+              initialTab={helpDefaultTab}
+              showToast={showToast}
+              onOpenSettings={() => {
+                setIsHelpOpen(false);
+                setIsSettingsOpen(true);
+              }}
+              onClose={() => setIsHelpOpen(false)}
+            />
+          )}
+
+          {/* TOASTS */}
+          <div className="fixed bottom-20 sm:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+            {toasts.map((t) => (
+              <div
+                key={t.id}
+                className={`px-4 py-2.5 rounded-xl text-xs font-medium shadow-xl border backdrop-blur-md animate-fade-up ${
+                  t.type === 'error'
+                    ? 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+                    : t.type === 'success'
+                    ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
+                    : 'bg-slate-900/95 border-slate-700 text-slate-100'
+                }`}
+              >
+                {t.msg}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 8. MEDIA & NOVEL CARD COMPONENT
+    // =========================================================================
+    function MediaCard({ item, onStep, onRewatch, onEdit }) {
+      const statusMeta = STATUS_OPTIONS.find((s) => s.id === item.status) || STATUS_OPTIONS[0];
+      const isNovel = item.type === 'novel';
+      const isMovie = item.type === 'movie';
+      const rewatchCount = Number(item.rewatchCount) || 0;
+      const isCompleted = item.status === 'completed';
+
+      const pct =
+        item.totalProgress > 0
+          ? Math.min(100, Math.round(((item.currentProgress || 0) / item.totalProgress) * 100))
+          : isCompleted
+          ? 100
+          : 0;
+
+      const typeStyles = {
+        novel: { badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', label: 'Novel', bar: 'bg-emerald-500' },
+        anime: { badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30', label: 'Anime', bar: 'bg-violet-500' },
+        tv: { badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30', label: 'TV Series', bar: 'bg-sky-500' },
+        movie: { badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', label: 'Movie', bar: 'bg-amber-500' },
+      }[item.type] || { badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30', label: 'Media', bar: 'bg-indigo-500' };
+
+      const rewatchBadgeLabel = isCompleted
+        ? isNovel
+          ? `Reread ${rewatchCount}×`
+          : `Rewatched ${rewatchCount}×`
+        : isNovel
+        ? `Rereading (Run #${rewatchCount + 1})`
+        : `Rewatching (Run #${rewatchCount + 1})`;
+
+      return (
+        <article className="group bg-slate-900/90 hover:bg-slate-900 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-3 flex gap-3.5 transition">
+          {/* Cover / Poster */}
+          <div
+            onClick={onEdit}
+            className="w-20 sm:w-24 h-32 sm:h-36 rounded-xl overflow-hidden bg-slate-800 shrink-0 cursor-pointer relative"
+          >
+            <img
+              src={item.poster || getFallbackPoster(item.title, item.type)}
+              alt={item.title}
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = getFallbackPoster(item.title, item.type);
+              }}
+              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+            />
+            {item.rating > 0 && (
+              <div className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/85 backdrop-blur-sm text-[10px] font-bold text-amber-400 flex items-center gap-0.5">
+                <Icon name="star" className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                <span>{Number(item.rating).toFixed(1)}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Info & Steppers */}
+          <div className="flex-1 min-w-0 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${typeStyles.badge}`}>
+                    {typeStyles.label}
+                  </span>
+                  {item.platform && (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-800 text-slate-300">
+                      {item.platform}
+                    </span>
+                  )}
+                  {rewatchCount > 0 && (
+                    <span
+                      title={`Total completions: ${isCompleted ? rewatchCount + 1 : rewatchCount}`}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30"
+                    >
+                      <Icon name="repeat" className="w-2.5 h-2.5" />
+                      <span>{rewatchBadgeLabel}</span>
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={onEdit}
+                  aria-label="Edit item"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0"
+                >
+                  <Icon name="edit" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <h3
+                onClick={onEdit}
+                className="text-sm font-bold text-white truncate mt-1.5 cursor-pointer hover:text-indigo-300 transition"
+                title={item.title}
+              >
+                {item.title}
+              </h3>
+
+              {/* Author for Novels OR Status/Year */}
+              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 truncate">
+                <span className={`px-1.5 rounded border text-[10px] font-medium shrink-0 ${statusMeta.color}`}>
+                  {statusMeta.shortLabel}
+                </span>
+                {isNovel && item.author ? (
+                  <span className="truncate text-slate-300">by {item.author}</span>
+                ) : (
+                  item.year && <span>{item.year}</span>
+                )}
+              </div>
+
+              {/* Start / Completion Dates Metadata */}
+              {(item.startDate || item.completedDate) && (
+                <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[10px] text-slate-400">
+                  {item.startDate && (
+                    <span className="inline-flex items-center gap-1">
+                      <Icon name="calendar" className="w-2.5 h-2.5 text-slate-500" />
+                      <span>Started: <strong className="font-medium text-slate-300">{formatDisplayDate(item.startDate)}</strong></span>
+                    </span>
+                  )}
+                  {item.completedDate && (
+                    <span className="inline-flex items-center gap-1 text-emerald-300/90">
+                      <Icon name="check" className="w-2.5 h-2.5 text-emerald-400" />
+                      <span>Finished: <strong className="font-medium text-emerald-200">{formatDisplayDate(item.completedDate)}</strong></span>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {item.notes && (
+                <p className="text-[11px] text-slate-400/90 line-clamp-1 mt-1 italic">“{item.notes}”</p>
+              )}
+            </div>
+
+            {/* Bottom Progress Controls */}
+            <div className="mt-2 pt-2 border-t border-slate-800/70 space-y-1.5">
+              {isMovie ? (
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-semibold text-slate-300">
+                    {isCompleted ? 'Watched' : 'Not Watched'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {isCompleted && (
+                      <button
+                        onClick={() => onRewatch(item)}
+                        title="Start a rewatch"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-[11px] font-semibold transition"
+                      >
+                        <Icon name="repeat" className="w-3 h-3" />
+                        <span>Rewatch</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => onStep(item, 1)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                        isCompleted
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                      }`}
+                    >
+                      {isCompleted ? '✓ Watched' : 'Mark Watched'}
+                    </button>
+                  </div>
+                </div>
+              ) : isNovel ? (
+                /* NOVEL DUAL STEPPERS: CHAPTER + VOLUME */
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-semibold text-slate-300">
+                      Ch <strong className="text-white">{item.currentProgress || 0}</strong>
+                      <span className="text-slate-500"> / {item.totalProgress > 0 ? item.totalProgress : '?'}</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {isCompleted && (
+                        <button
+                          onClick={() => onRewatch(item)}
+                          title="Reset chapters to 0 & increment reread counter"
+                          className="h-6 px-2 rounded-md bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-[10px] font-bold flex items-center gap-1 transition"
+                        >
+                          <Icon name="repeat" className="w-2.5 h-2.5" />
+                          <span>Reread</span>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => onStep(item, -1, 'currentProgress')}
+                        disabled={(item.currentProgress || 0) <= 0}
+                        className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center"
+                      >
+                        <Icon name="minus" className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => onStep(item, 1, 'currentProgress')}
+                        className="h-6 px-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-0.5"
+                      >
+                        <Icon name="plus" className="w-3 h-3" />
+                        <span>Ch</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] text-slate-400">
+                      Vol <strong className="text-slate-200">{item.currentVolume || 1}</strong>
+                      {item.totalVolumes > 0 && <span className="text-slate-500"> / {item.totalVolumes}</span>}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => onStep(item, -1, 'currentVolume')}
+                        disabled={(item.currentVolume || 0) <= 1}
+                        className="w-6 h-5 rounded-md bg-slate-800/80 hover:bg-slate-700 disabled:opacity-35 text-slate-300 flex items-center justify-center"
+                      >
+                        <Icon name="minus" className="w-2.5 h-2.5" />
+                      </button>
+                      <button
+                        onClick={() => onStep(item, 1, 'currentVolume')}
+                        className="h-5 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[10px] font-semibold flex items-center gap-0.5"
+                      >
+                        <Icon name="plus" className="w-2.5 h-2.5" />
+                        <span>Vol</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* TV & ANIME EPISODE STEPPER */
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-300">
+                    Ep <strong className="text-white">{item.currentProgress || 0}</strong>
+                    <span className="text-slate-500"> / {item.totalProgress > 0 ? item.totalProgress : '?'}</span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {isCompleted && (
+                      <button
+                        onClick={() => onRewatch(item)}
+                        title="Reset episodes to 0 & increment rewatch counter"
+                        className="h-7 px-2 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 text-[11px] font-bold flex items-center gap-1 transition"
+                      >
+                        <Icon name="repeat" className="w-3 h-3" />
+                        <span>Rewatch</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => onStep(item, -1, 'currentProgress')}
+                      disabled={(item.currentProgress || 0) <= 0}
+                      className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center"
+                    >
+                      <Icon name="minus" className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => onStep(item, 1, 'currentProgress')}
+                      disabled={item.totalProgress > 0 && item.currentProgress >= item.totalProgress}
+                      className="h-7 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-35 text-white text-xs font-bold flex items-center gap-0.5"
+                    >
+                      <Icon name="plus" className="w-3.5 h-3.5" />
+                      <span>1</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Progress Bar */}
+              <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    isCompleted ? 'bg-emerald-500' : typeStyles.bar
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </article>
+      );
+    }
+
+    // =========================================================================
+    // 9. ADD MEDIA & NOVEL SEARCH MODAL (ANILIST, OPEN LIBRARY, TMDB, MANUAL)
+    // =========================================================================
+    function AddMediaModal({ tmdbKey, onClose, onAdd, onOpenHelp }) {
+      const [tab, setTab] = useState('anime'); // 'anime' | 'novel' | 'tmdb' | 'manual'
+      const [novelProvider, setNovelProvider] = useState('anilist_ln'); // 'anilist_ln' | 'openlibrary'
+      const [query, setQuery] = useState('');
+      const [results, setResults] = useState([]);
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState('');
+
+      const [defaultStatus, setDefaultStatus] = useState('plan');
+      const [defaultPlatform, setDefaultPlatform] = useState('Netflix');
+      const [quickStartDate, setQuickStartDate] = useState('');
+      const [quickCompletedDate, setQuickCompletedDate] = useState('');
+      const [quickRewatchCount, setQuickRewatchCount] = useState(0);
+
+      const [manual, setManual] = useState({
+        title: '',
+        type: 'novel',
+        status: 'watching',
+        currentProgress: 0,
+        totalProgress: 0,
+        currentVolume: 1,
+        totalVolumes: 0,
+        author: '',
+        rating: 0,
+        platform: 'Webnovel',
+        year: new Date().getFullYear().toString(),
+        poster: '',
+        notes: '',
+        rewatchCount: 0,
+        startDate: getTodayISO(),
+        completedDate: '',
+      });
+
+      const handleSearch = async (e) => {
+        if (e) e.preventDefault();
+        if (!query.trim()) return;
+
+        setLoading(true);
+        setError('');
+        setResults([]);
+
+        try {
+          if (tab === 'anime') {
+            const gql = `query ($s: String) {
+              Page(page: 1, perPage: 12) {
+                media(search: $s, type: ANIME, sort: POPULARITY_DESC) {
+                  id title { romaji english } episodes seasonYear format coverImage { large }
+                }
+              }
+            }`;
+            const res = await fetch('https://graphql.anilist.co', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: gql, variables: { s: query.trim() } }),
+            });
+            const json = await res.json();
+            if (!res.ok || json.errors) throw new Error(json.errors?.[0]?.message || 'AniList error');
+            const mapped = (json.data?.Page?.media || []).map((m) => ({
+              extId: 'al-' + m.id,
+              title: m.title.english || m.title.romaji,
+              type: 'anime',
+              totalProgress: m.episodes || 0,
+              totalVolumes: 1,
+              author: '',
+              year: m.seasonYear ? String(m.seasonYear) : '',
+              meta: `${m.format || 'ANIME'}${m.episodes ? ` • ${m.episodes} eps` : ''}`,
+              poster: m.coverImage?.large || '',
+            }));
+            setResults(mapped);
+            if (!mapped.length) setError('No anime found on AniList.');
+          } else if (tab === 'novel') {
+            if (novelProvider === 'anilist_ln') {
+              const gql = `query ($s: String) {
+                Page(page: 1, perPage: 12) {
+                  media(search: $s, type: MANGA, format: NOVEL, sort: POPULARITY_DESC) {
+                    id title { romaji english } chapters volumes startDate { year } coverImage { large }
+                    staff(perPage: 1) { edges { node { name { full } } } }
+                  }
+                }
+              }`;
+              const res = await fetch('https://graphql.anilist.co', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: gql, variables: { s: query.trim() } }),
+              });
+              const json = await res.json();
+              if (!res.ok || json.errors) throw new Error(json.errors?.[0]?.message || 'AniList Light Novel search failed');
+              const mapped = (json.data?.Page?.media || []).map((m) => {
+                const authorName = m.staff?.edges?.[0]?.node?.name?.full || '';
+                return {
+                  extId: 'alln-' + m.id,
+                  title: m.title.english || m.title.romaji,
+                  type: 'novel',
+                  totalProgress: m.chapters || 0,
+                  totalVolumes: m.volumes || 0,
+                  author: authorName,
+                  year: m.startDate?.year ? String(m.startDate.year) : '',
+                  meta: `Light Novel${m.volumes ? ` • ${m.volumes} vols` : ''}${authorName ? ` • ${authorName}` : ''}`,
+                  poster: m.coverImage?.large || '',
+                };
+              });
+              setResults(mapped);
+              if (!mapped.length) setError('No Light Novels found on AniList. Try switching to Open Library or Manual Entry.');
+            } else {
+              // Open Library Search API (Free, no key required)
+              const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query.trim())}&limit=12`);
+              const json = await res.json();
+              if (!res.ok) throw new Error('Open Library request failed');
+              const mapped = (json.docs || []).map((doc, idx) => {
+                const coverId = doc.cover_i;
+                const olid = doc.cover_edition_key || (doc.edition_key && doc.edition_key[0]);
+                const posterUrl = coverId
+                  ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg`
+                  : olid
+                  ? `https://covers.openlibrary.org/b/olid/${olid}-L.jpg`
+                  : '';
+                const authorName = Array.isArray(doc.author_name) ? doc.author_name[0] : '';
+                return {
+                  extId: 'ol-' + (doc.key || idx),
+                  title: doc.title,
+                  type: 'novel',
+                  totalProgress: 0,
+                  totalVolumes: 1,
+                  author: authorName,
+                  year: doc.first_publish_year ? String(doc.first_publish_year) : '',
+                  meta: `Book${authorName ? ` • ${authorName}` : ''}${doc.first_publish_year ? ` (${doc.first_publish_year})` : ''}`,
+                  poster: posterUrl,
+                };
+              });
+              setResults(mapped);
+              if (!mapped.length) setError('No books found on Open Library.');
+            }
+          } else if (tab === 'tmdb') {
+            if (!tmdbKey || !tmdbKey.trim()) {
+              throw new Error('TMDB API Key not set yet. Tap "How to Get TMDB Key" or use Manual Entry.');
+            }
+            const key = tmdbKey.trim();
+            const isBearer = key.length > 45;
+            const url = isBearer
+              ? `https://api.themoviedb.org/3/search/multi?query=${encodeURIComponent(query.trim())}&include_adult=false`
+              : `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query.trim())}&include_adult=false`;
+            const res = await fetch(url, { headers: isBearer ? { Authorization: `Bearer ${key}` } : {} });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.status_message || 'TMDB search failed');
+
+            const mapped = (json.results || [])
+              .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
+              .slice(0, 12)
+              .map((r) => {
+                const isMov = r.media_type === 'movie';
+                const dt = isMov ? r.release_date : r.first_air_date;
+                return {
+                  extId: 'tmdb-' + r.id,
+                  tmdbId: r.id,
+                  title: isMov ? r.title : r.name,
+                  type: isMov ? 'movie' : 'tv',
+                  totalProgress: isMov ? 1 : 0,
+                  totalVolumes: 1,
+                  author: '',
+                  year: dt ? dt.slice(0, 4) : '',
+                  meta: `${isMov ? 'Movie' : 'TV Series'}${dt ? ` • ${dt.slice(0, 4)}` : ''}`,
+                  poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : '',
+                };
+              });
+            setResults(mapped);
+            if (!mapped.length) setError('No movies or TV shows found on TMDB.');
+          }
+        } catch (err) {
+          setError(err.message || 'Search error');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const handlePickResult = async (item) => {
+        let totalP = item.totalProgress;
+        if (item.type === 'tv' && item.tmdbId && tmdbKey) {
+          try {
+            const key = tmdbKey.trim();
+            const isBearer = key.length > 45;
+            const detailUrl = isBearer
+              ? `https://api.themoviedb.org/3/tv/${item.tmdbId}`
+              : `https://api.themoviedb.org/3/tv/${item.tmdbId}?api_key=${encodeURIComponent(key)}`;
+            const dRes = await fetch(detailUrl, { headers: isBearer ? { Authorization: `Bearer ${key}` } : {} });
+            if (dRes.ok) {
+              const dJson = await dRes.json();
+              if (dJson.number_of_episodes) totalP = dJson.number_of_episodes;
+            }
+          } catch (e) {}
+        }
+
+        onAdd({
+          title: item.title,
+          type: item.type,
+          status: defaultStatus,
+          currentProgress: defaultStatus === 'completed' ? totalP || 1 : 0,
+          totalProgress: totalP,
+          currentVolume: 1,
+          totalVolumes: item.totalVolumes || 0,
+          author: item.author || '',
+          rating: 0,
+          platform: defaultPlatform,
+          year: item.year,
+          poster: item.poster,
+          notes: '',
+          rewatchCount: quickRewatchCount,
+          startDate: quickStartDate || (defaultStatus === 'watching' || defaultStatus === 'completed' ? getTodayISO() : ''),
+          completedDate: quickCompletedDate || (defaultStatus === 'completed' ? getTodayISO() : ''),
+        });
+        onClose();
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h2 className="text-base font-bold text-white">Add Movie, Series, Anime or Novel</h2>
+              <button onClick={onClose} className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Source Tabs */}
+            <div className="px-5 pt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-800/80 pb-3">
+              {[
+                { id: 'anime', label: 'Anime (Free)', activeCls: 'bg-violet-600 text-white' },
+                { id: 'novel', label: 'Novels / Books (Free)', activeCls: 'bg-emerald-600 text-white' },
+                { id: 'tmdb', label: 'Movies & TV (TMDB)', activeCls: 'bg-sky-600 text-white' },
+                { id: 'manual', label: 'Manual Entry', activeCls: 'bg-indigo-600 text-white' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => { setTab(t.id); setResults([]); setError(''); }}
+                  className={`px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                    tab === t.id ? t.activeCls : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 flex-1">
+              {tab !== 'manual' ? (
+                <>
+                  {/* Novel Sub-Provider Toggle */}
+                  {tab === 'novel' && (
+                    <div className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => { setNovelProvider('anilist_ln'); setResults([]); setError(''); }}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition ${
+                          novelProvider === 'anilist_ln' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        AniList Light Novels
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setNovelProvider('openlibrary'); setResults([]); setError(''); }}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition ${
+                          novelProvider === 'openlibrary' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        Open Library (Books)
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Quick Add Status & Platform */}
+                  <div className="space-y-2.5 bg-slate-950/60 p-3 rounded-2xl border border-slate-800/80">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                          Initial Status
+                        </label>
+                        <select
+                          value={defaultStatus}
+                          onChange={(e) => {
+                            const st = e.target.value;
+                            setDefaultStatus(st);
+                            const today = getTodayISO();
+                            if (st === 'watching' && !quickStartDate) setQuickStartDate(today);
+                            if (st === 'completed') {
+                              if (!quickStartDate) setQuickStartDate(today);
+                              if (!quickCompletedDate) setQuickCompletedDate(today);
+                            }
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                        >
+                          {STATUS_OPTIONS.map((s) => (
+                            <option key={s.id} value={s.id}>{s.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                          Platform / Source
+                        </label>
+                        <select
+                          value={defaultPlatform}
+                          onChange={(e) => setDefaultPlatform(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                        >
+                          {PLATFORMS.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-800/70">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Start Date</label>
+                        <input
+                          type="date"
+                          value={quickStartDate}
+                          onChange={(e) => setQuickStartDate(e.target.value)}
+                          className="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Completion Date</label>
+                        <input
+                          type="date"
+                          value={quickCompletedDate}
+                          onChange={(e) => setQuickCompletedDate(e.target.value)}
+                          className="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Rewatches</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={quickRewatchCount}
+                          onChange={(e) => setQuickRewatchCount(Math.max(0, Number(e.target.value)))}
+                          className="w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Search Input */}
+                  <form onSubmit={handleSearch} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={
+                        tab === 'anime'
+                          ? 'Search anime (e.g., Solo Leveling, Frieren)...'
+                          : tab === 'novel'
+                          ? 'Search light novel or book (e.g., Mushoku Tensei, Dune)...'
+                          : 'Search movies or TV shows (e.g., Severance, Interstellar)...'
+                      }
+                      autoFocus
+                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition"
+                    >
+                      {loading ? 'Searching...' : 'Search'}
+                    </button>
+                  </form>
+
+                  {error && (
+                    <div className="p-3.5 rounded-2xl bg-rose-950/50 border border-rose-500/30 text-xs text-rose-200 flex items-center justify-between gap-2">
+                      <span>{error}</span>
+                      {tab === 'tmdb' && !tmdbKey && (
+                        <button
+                          onClick={() => onOpenHelp('apis')}
+                          className="px-3 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 font-semibold shrink-0"
+                        >
+                          How to Get TMDB Key
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Results */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {results.map((r) => (
+                      <div
+                        key={r.extId}
+                        className="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-slate-700"
+                      >
+                        <img
+                          src={r.poster || getFallbackPoster(r.title, r.type)}
+                          alt={r.title}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = getFallbackPoster(r.title, r.type);
+                          }}
+                          className="w-12 h-16 rounded-lg object-cover bg-slate-800 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-xs font-bold text-white truncate" title={r.title}>{r.title}</h4>
+                          <p className="text-[11px] text-slate-400 truncate mt-0.5">{r.meta}</p>
+                          <button
+                            onClick={() => handlePickResult(r)}
+                            className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold"
+                          >
+                            <Icon name="plus" className="w-3 h-3" />
+                            <span>Add to List</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                /* MANUAL ENTRY FORM (Supports Web Novels, Movies, TV, Anime) */
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!manual.title.trim()) return;
+                    onAdd(manual);
+                    onClose();
+                  }}
+                  className="space-y-3"
+                >
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={manual.title}
+                      onChange={(e) => setManual({ ...manual, title: e.target.value })}
+                      placeholder="e.g. Shadow Slave, Omniscient Reader's Viewpoint..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Category</label>
+                      <select
+                        value={manual.type}
+                        onChange={(e) => setManual({ ...manual, type: e.target.value })}
+                        className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      >
+                        <option value="novel">Novel / Book</option>
+                        <option value="anime">Anime</option>
+                        <option value="tv">TV Series</option>
+                        <option value="movie">Movie</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Status</label>
+                      <select
+                        value={manual.status}
+                        onChange={(e) => {
+                          const st = e.target.value;
+                          const today = getTodayISO();
+                          setManual({
+                            ...manual,
+                            status: st,
+                            startDate: (st === 'watching' || st === 'completed') && !manual.startDate ? today : manual.startDate,
+                            completedDate: st === 'completed' && !manual.completedDate ? today : manual.completedDate,
+                          });
+                        }}
+                        className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      >
+                        {STATUS_OPTIONS.map((s) => (
+                          <option key={s.id} value={s.id}>{s.shortLabel}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Platform</label>
+                      <select
+                        value={manual.platform}
+                        onChange={(e) => setManual({ ...manual, platform: e.target.value })}
+                        className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      >
+                        {PLATFORMS.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {manual.type === 'novel' && (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Author / Translator</label>
+                      <input
+                        type="text"
+                        value={manual.author}
+                        onChange={(e) => setManual({ ...manual, author: e.target.value })}
+                        placeholder="Author name"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        {manual.type === 'novel' ? 'Current Ch' : 'Watched Ep'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={manual.currentProgress}
+                        onChange={(e) => setManual({ ...manual, currentProgress: Number(e.target.value) })}
+                        className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        {manual.type === 'novel' ? 'Total Ch (0=?)' : 'Total Ep (0=?)'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={manual.totalProgress}
+                        onChange={(e) => setManual({ ...manual, totalProgress: Number(e.target.value) })}
+                        className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        {manual.type === 'novel' ? 'Current Vol' : 'Score /10'}
+                      </label>
+                      {manual.type === 'novel' ? (
+                        <input
+                          type="number"
+                          min="1"
+                          value={manual.currentVolume}
+                          onChange={(e) => setManual({ ...manual, currentVolume: Number(e.target.value) })}
+                          className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                        />
+                      ) : (
+                        <input
+                          type="number"
+                          min="0"
+                          max="10"
+                          step="0.5"
+                          value={manual.rating}
+                          onChange={(e) => setManual({ ...manual, rating: Number(e.target.value) })}
+                          className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Start Date, Completion Date & Rewatch/Reread Counter */}
+                  <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-medium text-slate-300">Start Date</label>
+                          <button
+                            type="button"
+                            onClick={() => setManual({ ...manual, startDate: getTodayISO() })}
+                            className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold"
+                          >
+                            Today
+                          </button>
+                        </div>
+                        <input
+                          type="date"
+                          value={manual.startDate}
+                          onChange={(e) => setManual({ ...manual, startDate: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-medium text-slate-300">Completion Date</label>
+                          <button
+                            type="button"
+                            onClick={() => setManual({ ...manual, completedDate: getTodayISO() })}
+                            className="text-[10px] text-emerald-400 hover:text-emerald-300 font-semibold"
+                          >
+                            Today
+                          </button>
+                        </div>
+                        <input
+                          type="date"
+                          value={manual.completedDate}
+                          onChange={(e) => setManual({ ...manual, completedDate: e.target.value })}
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+                      <div>
+                        <div className="text-xs font-medium text-slate-200">
+                          {manual.type === 'novel' ? 'Times Reread' : 'Times Rewatched'}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {manual.rewatchCount === 0
+                            ? '0 rewatches (First run)'
+                            : `${manual.rewatchCount} ${manual.type === 'novel' ? 'reread' : 'rewatch'}${manual.rewatchCount > 1 ? 'es' : ''} (${manual.rewatchCount + 1} total runs)`}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setManual({ ...manual, rewatchCount: Math.max(0, (Number(manual.rewatchCount) || 0) - 1) })}
+                          className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center"
+                        >
+                          <Icon name="minus" className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-8 text-center text-xs font-bold text-white">{manual.rewatchCount || 0}</span>
+                        <button
+                          type="button"
+                          onClick={() => setManual({ ...manual, rewatchCount: (Number(manual.rewatchCount) || 0) + 1 })}
+                          className="w-7 h-7 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white flex items-center justify-center"
+                        >
+                          <Icon name="plus" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Cover / Poster URL (Optional)</label>
+                    <input
+                      type="url"
+                      value={manual.poster}
+                      onChange={(e) => setManual({ ...manual, poster: e.target.value })}
+                      placeholder="https://..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Notes</label>
+                    <textarea
+                      rows="2"
+                      value={manual.notes}
+                      onChange={(e) => setManual({ ...manual, notes: e.target.value })}
+                      placeholder="Personal notes..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition"
+                  >
+                    Save to Library
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 10. EDIT MODAL
+    // =========================================================================
+    function EditMediaModal({ item, onClose, onSave, onDelete }) {
+      const [form, setForm] = useState({
+        ...item,
+        rewatchCount: Number(item.rewatchCount) || 0,
+        startDate: item.startDate || '',
+        completedDate: item.completedDate || '',
+        watchHistory: Array.isArray(item.watchHistory) ? item.watchHistory : [],
+      });
+      const [confirmDel, setConfirmDel] = useState(false);
+      const isNovel = form.type === 'novel';
+      const rewatchCount = Number(form.rewatchCount) || 0;
+      const totalCompletions = form.status === 'completed' ? rewatchCount + 1 : rewatchCount;
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h2 className="text-base font-bold text-white truncate">Edit Title</h2>
+              <button onClick={onClose} className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!form.title.trim()) return;
+                onSave(form);
+              }}
+              className="p-5 overflow-y-auto space-y-3"
+            >
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Title</label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Category</label>
+                  <select
+                    value={form.type}
+                    onChange={(e) => setForm({ ...form, type: e.target.value })}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  >
+                    <option value="novel">Novel</option>
+                    <option value="anime">Anime</option>
+                    <option value="tv">TV Series</option>
+                    <option value="movie">Movie</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Status</label>
+                  <select
+                    value={form.status}
+                    onChange={(e) => {
+                      const st = e.target.value;
+                      const today = getTodayISO();
+                      setForm({
+                        ...form,
+                        status: st,
+                        startDate: (st === 'watching' || st === 'completed') && !form.startDate ? today : form.startDate,
+                        completedDate: st === 'completed' && !form.completedDate ? today : form.completedDate,
+                      });
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  >
+                    {STATUS_OPTIONS.map((s) => (
+                      <option key={s.id} value={s.id}>{s.shortLabel}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Platform</label>
+                  <select
+                    value={form.platform}
+                    onChange={(e) => setForm({ ...form, platform: e.target.value })}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  >
+                    {PLATFORMS.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {isNovel && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Author / Translator</label>
+                  <input
+                    type="text"
+                    value={form.author || ''}
+                    onChange={(e) => setForm({ ...form, author: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-4 gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                    {isNovel ? 'Cur Ch' : 'Watched'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.currentProgress || 0}
+                    onChange={(e) => setForm({ ...form, currentProgress: Number(e.target.value) })}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                    {isNovel ? 'Total Ch' : 'Total Ep'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.totalProgress || 0}
+                    onChange={(e) => setForm({ ...form, totalProgress: Number(e.target.value) })}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                    {isNovel ? 'Cur Vol' : 'Season'}
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={form.currentVolume || 1}
+                    onChange={(e) => setForm({ ...form, currentVolume: Number(e.target.value) })}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Score /10</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value={form.rating || 0}
+                    onChange={(e) => setForm({ ...form, rating: Number(e.target.value) })}
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              {/* Start Date, Completion Date & Rewatch / Reread Counter */}
+              <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-medium text-slate-300">Start Date</label>
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, startDate: getTodayISO() })}
+                        className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold"
+                      >
+                        Today
+                      </button>
+                    </div>
+                    <input
+                      type="date"
+                      value={form.startDate}
+                      onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-medium text-slate-300">Completion Date</label>
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, completedDate: getTodayISO() })}
+                        className="text-[10px] text-emerald-400 hover:text-emerald-300 font-semibold"
+                      >
+                        Today
+                      </button>
+                    </div>
+                    <input
+                      type="date"
+                      value={form.completedDate}
+                      onChange={(e) => setForm({ ...form, completedDate: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
+                  <div>
+                    <div className="text-xs font-medium text-slate-200">
+                      {isNovel ? 'Times Reread' : 'Times Rewatched'}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {rewatchCount === 0
+                        ? `0 rewatches (${totalCompletions} completed)`
+                        : `${rewatchCount} ${isNovel ? 'reread' : 'rewatch'}${rewatchCount > 1 ? 'es' : ''} (${totalCompletions} total completions)`}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, rewatchCount: Math.max(0, rewatchCount - 1) })}
+                      className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center"
+                    >
+                      <Icon name="minus" className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="w-8 text-center text-xs font-bold text-white">{rewatchCount}</span>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, rewatchCount: rewatchCount + 1 })}
+                      className="w-7 h-7 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white flex items-center justify-center"
+                    >
+                      <Icon name="plus" className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {form.watchHistory && form.watchHistory.length > 0 && (
+                  <div className="pt-1.5 border-t border-slate-800/70 text-[10px] text-slate-400">
+                    Previous finish dates:{' '}
+                    <span className="text-slate-300">
+                      {form.watchHistory.map((d) => formatDisplayDate(d)).join(' • ')}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Cover / Poster URL</label>
+                <input
+                  type="text"
+                  value={form.poster || ''}
+                  onChange={(e) => setForm({ ...form, poster: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Notes</label>
+                <textarea
+                  rows="2"
+                  value={form.notes || ''}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center gap-2">
+                {!confirmDel ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDel(true)}
+                    className="px-3.5 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Icon name="trash" className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(item.id, item.title)}
+                    className="px-3.5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"
+                  >
+                    Confirm?
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 11. SETTINGS & MULTI-USER ACCOUNT MODAL
+    // =========================================================================
+    function SettingsModal({
+      settings,
+      setSettings,
+      fbServices,
+      currentUser,
+      syncStatus,
+      syncError,
+      items,
+      setItems,
+      collectionRef,
+      showToast,
+      onOpenHelp,
+      onClose,
+    }) {
+      const [local, setLocal] = useState({ ...settings });
+      const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [authLoading, setAuthLoading] = useState(false);
+      const fileRef = useRef(null);
+
+      const handleEmailAuth = async (e) => {
+        e.preventDefault();
+        if (!fbServices) return;
+        setAuthLoading(true);
+        try {
+          const { auth, authMod } = fbServices;
+          if (authMode === 'signup') {
+            await authMod.createUserWithEmailAndPassword(auth, email.trim(), password);
+            showToast('Account created & signed in!', 'success');
+          } else {
+            await authMod.signInWithEmailAndPassword(auth, email.trim(), password);
+            showToast('Signed in!', 'success');
+          }
+          setEmail('');
+          setPassword('');
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          setAuthLoading(false);
+        }
+      };
+
+      const handleGoogleSignIn = async () => {
+        if (!fbServices) return;
+        setAuthLoading(true);
+        try {
+          const { auth, authMod } = fbServices;
+          const provider = new authMod.GoogleAuthProvider();
+          await authMod.signInWithPopup(auth, provider);
+          showToast('Signed in with Google!', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          setAuthLoading(false);
+        }
+      };
+
+      const handleSignOut = async () => {
+        if (!fbServices) return;
+        await fbServices.authMod.signOut(fbServices.auth);
+        showToast('Signed out', 'info');
+      };
+
+      const handleExportJSON = () => {
+        const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `watchvault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON backup', 'success');
+      };
+
+      const handleImportJSON = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid JSON backup');
+            setItems((prev) => {
+              const ids = new Set(prev.map((p) => p.id));
+              const next = [...prev];
+              parsed.forEach((entry) => {
+                if (entry.title) {
+                  const item = {
+                    ...entry,
+                    id: entry.id && !ids.has(entry.id) ? entry.id : 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    updatedAt: entry.updatedAt || Date.now(),
+                  };
+                  next.push(item);
+                  if (collectionRef.current) {
+                    const { col, fsMod } = collectionRef.current;
+                    fsMod.setDoc(fsMod.doc(col, item.id), item, { merge: true }).catch(() => {});
+                  }
+                }
+              });
+              return next;
+            });
+            showToast(`Imported ${parsed.length} titles!`, 'success');
+          } catch (err) {
+            showToast('Import failed: ' + err.message, 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h2 className="text-base font-bold text-white">Multi-User Account, Sync & Keys</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenHelp('firebase')}
+                  className="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1"
+                >
+                  <Icon name="help" className="w-3.5 h-3.5" />
+                  <span>Setup Guide</span>
+                </button>
+                <button onClick={onClose} className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                  <Icon name="x" className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-5">
+              {/* MULTI-USER AUTHENTICATION CARD (When Firebase is initialized & Auth mode chosen) */}
+              {settings.cloudEnabled && settings.syncMode === 'auth' && fbServices && (
+                <div className="p-4 rounded-2xl bg-slate-950 border border-indigo-500/30 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+                      User Account (Isolated Library)
+                    </span>
+                    {currentUser && (
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1"
+                      >
+                        <Icon name="logOut" className="w-3.5 h-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {currentUser ? (
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-200 font-bold text-sm">
+                        {(currentUser.email || 'U')[0].toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-white truncate">
+                          {currentUser.displayName || currentUser.email}
+                        </div>
+                        <div className="text-[11px] text-emerald-400">
+                          Connected • Syncing to private UID vault
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        onClick={handleGoogleSignIn}
+                        disabled={authLoading}
+                        className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-950 text-xs font-bold transition"
+                      >
+                        Continue with Google
+                      </button>
+
+                      <div className="text-center text-[11px] text-slate-500">or with Email & Password</div>
+
+                      <form onSubmit={handleEmailAuth} className="space-y-2">
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Email address"
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                        <input
+                          type="password"
+                          required
+                          minLength="6"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Password (min 6 characters)"
+                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                        />
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="submit"
+                            disabled={authLoading}
+                            className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+                          >
+                            {authMode === 'signin' ? 'Sign In' : 'Create Account'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
+                            className="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs"
+                          >
+                            {authMode === 'signin' ? 'Need Account?' : 'Have Account?'}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* CONFIGURATION FORM */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSettings(local);
+                  showToast('Settings saved', 'success');
+                  if (!local.cloudEnabled) onClose();
+                }}
+                className="space-y-4"
+              >
+                {/* TMDB API Key */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                      1. TMDB API Key (Movies & TV)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => onOpenHelp('apis')}
+                      className="text-[11px] text-sky-300 underline"
+                    >
+                      How to get free key?
+                    </button>
+                  </div>
+                  <input
+                    type="password"
+                    value={local.tmdbKey}
+                    onChange={(e) => setLocal({ ...local, tmdbKey: e.target.value })}
+                    placeholder="Paste 32-character TMDB v3 API key..."
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  />
+                </div>
+
+                {/* Firebase Sync Configuration */}
+                <div className="space-y-3 pt-3 border-t border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                      2. Firebase Multi-User Cloud Sync
+                    </label>
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={local.cloudEnabled}
+                        onChange={(e) => setLocal({ ...local, cloudEnabled: e.target.checked })}
+                        className="accent-emerald-500 w-4 h-4"
+                      />
+                      <span className="text-xs font-semibold text-white">Enable Cloud</span>
+                    </label>
+                  </div>
+
+                  {syncStatus === 'error' && syncError && (
+                    <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
+                      <Icon name="alert" className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                      <span>{syncError}</span>
+                    </div>
+                  )}
+
+                  {/* Sync Mode Selector */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setLocal({ ...local, syncMode: 'auth' })}
+                      className={`p-2.5 rounded-xl border text-left transition ${
+                        local.syncMode === 'auth'
+                          ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      <div className="text-xs font-bold">Multi-User Login</div>
+                      <div className="text-[10px] opacity-80 mt-0.5">Private UID per user</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLocal({ ...local, syncMode: 'room' })}
+                      className={`p-2.5 rounded-xl border text-left transition ${
+                        local.syncMode === 'room'
+                          ? 'bg-emerald-600/20 border-emerald-500 text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      <div className="text-xs font-bold">Shared / Room ID</div>
+                      <div className="text-[10px] opacity-80 mt-0.5">No login required</div>
+                    </button>
+                  </div>
+
+                  {local.syncMode === 'room' && (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">Vault Room ID</label>
+                      <input
+                        type="text"
+                        value={local.syncRoomId}
+                        onChange={(e) => setLocal({ ...local, syncRoomId: e.target.value })}
+                        placeholder="e.g. family-watchlist-2026"
+                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1">
+                      Firebase Config Object (JSON or JS snippet)
+                    </label>
+                    <textarea
+                      rows="3"
+                      value={local.firebaseConfigRaw}
+                      onChange={(e) => setLocal({ ...local, firebaseConfigRaw: e.target.value })}
+                      placeholder={'{\n  "apiKey": "AIzaSy...",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app"\n}'}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-[11px] text-slate-200"
+                    />
+                  </div>
+                </div>
+
+                {/* Backup / Export */}
+                <div className="space-y-2 pt-3 border-t border-slate-800">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-indigo-400">
+                    3. JSON Backup & Restore
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportJSON}
+                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Icon name="download" className="w-3.5 h-3.5" />
+                      <span>Export JSON</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Icon name="upload" className="w-3.5 h-3.5" />
+                      <span>Import JSON</span>
+                    </button>
+                    <input ref={fileRef} type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition"
+                >
+                  Save & Apply Settings
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 12. COMPREHENSIVE BUILT-IN HELP GUIDE MODAL
+    // =========================================================================
+    function HelpGuideModal({ initialTab = 'quickstart', showToast, onOpenSettings, onClose }) {
+      const [activeTab, setActiveTab] = useState(initialTab);
+
+      const copyText = (text, label) => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`Copied ${label} to clipboard!`, 'success');
+      };
+
+      const guideTabs = [
+        { id: 'quickstart', label: '1. Quick Start', icon: 'play' },
+        { id: 'apis', label: '2. Free Search APIs', icon: 'key' },
+        { id: 'firebase', label: '3. Multi-User & Sync', icon: 'users' },
+        { id: 'pwa', label: '4. Install Mobile App', icon: 'smartphone' },
+      ];
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <Icon name="help" className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">WatchVault Help Guide</h2>
+                  <p className="text-[11px] text-slate-400">Everything you need to track, sync & install</p>
+                </div>
+              </div>
+              <button onClick={onClose} className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Guide Navigation Tabs */}
+            <div className="px-5 pt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-800/80 pb-3">
+              {guideTabs.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                    activeTab === t.id
+                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                      : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Icon name={t.icon} className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Guide Content Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed flex-1">
+              {activeTab === 'quickstart' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <h3 className="text-sm font-bold text-white">Tracking Movies, TV Series, Anime & Novels</h3>
+                    <p className="text-slate-400">
+                      WatchVault works immediately offline in your browser and supports four media types under one roof:
+                    </p>
+                    <ul className="space-y-2 pt-1">
+                      <li className="flex items-start gap-2">
+                        <span className="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 font-bold text-[10px] mt-0.5">Anime</span>
+                        <span>Tap <strong>+ Add</strong> → <strong>Anime (Free)</strong> to search AniList and auto-import cover art & episode counts.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] mt-0.5">Novels</span>
+                        <span>Tap <strong>+ Add</strong> → <strong>Novels / Books (Free)</strong> to search <strong>AniList Light Novels</strong> or <strong>Open Library</strong>, or use <strong>Manual Entry</strong> for web novels (Webnovel, RoyalRoad, etc.). Novel cards give you separate <strong>+Ch</strong> and <strong>+Vol</strong> steppers.</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold text-[10px] mt-0.5">TV & Movies</span>
+                        <span>Use <strong>Movies & TV (TMDB)</strong> with a free API key, or add them anytime via <strong>Manual Entry</strong>.</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <h3 className="text-sm font-bold text-white">Quick Card Controls, Rewatches & Dates</h3>
+                    <ul className="list-disc pl-4 space-y-1.5 text-slate-400">
+                      <li><strong className="text-slate-200">+1 / +Ch / +Vol buttons:</strong> Update your progress directly from the card. Reaching the final episode or chapter automatically prompts you to move the title to <strong>Completed</strong> and logs today’s completion date.</li>
+                      <li><strong className="text-slate-200">Rewatch / Reread button:</strong> Completed cards display a one-tap <strong>Rewatch</strong> or <strong>Reread</strong> button that increments your rewatch/reread counter, archives your previous completion date, resets progress to 0, and moves the title back to <strong>Active</strong>.</li>
+                      <li><strong className="text-slate-200">Tap Poster or Pencil Icon:</strong> Edit your personal 1–10 score, Start & Completion dates, rewatch count, platform tag, cover URL, or personal notes.</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'apis' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 space-y-1.5">
+                    <h3 className="text-sm font-bold text-emerald-300">Zero-Setup APIs (Ready Right Now)</h3>
+                    <p className="text-slate-300">
+                      <strong>AniList</strong> (Anime & Light Novels) and <strong>Open Library</strong> (Books & Novels) require <strong>no API key</strong>. You can search and import them immediately.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+                    <h3 className="text-sm font-bold text-sky-300">How to Get a Free TMDB API Key (Movies & TV)</h3>
+                    <ol className="list-decimal pl-4 space-y-1.5 text-slate-300">
+                      <li>Create a free account at <strong>themoviedb.org</strong> and verify your email address.</li>
+                      <li>Go to <strong>Settings → API</strong> on a desktop browser and request a <strong>Developer</strong> key (free for personal use).</li>
+                      <li>Fill in any app name (e.g., <em>WatchVault</em>) and URL (e.g., <em>https://localhost</em>).</li>
+                      <li>Copy the shorter 32-character <strong>API Key (v3 auth)</strong> and paste it into WatchVault <strong>Settings</strong>.</li>
+                    </ol>
+                    <button
+                      onClick={onOpenSettings}
+                      className="mt-2 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold"
+                    >
+                      Open Settings to Paste TMDB Key
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'firebase' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <h3 className="text-sm font-bold text-white">Multi-User Mode & Cloud Sync Setup</h3>
+                    <p className="text-slate-400">
+                      Connecting a free <strong>Firebase</strong> project lets multiple users sign in with their own Google or Email/Password accounts—each user gets their own completely private watchlist synced across phone and desktop.
+                    </p>
+                    <ol className="list-decimal pl-4 space-y-1.5 text-slate-300 pt-1">
+                      <li>Open <strong>console.firebase.google.com</strong> → Create a project → Enable <strong>Firestore Database</strong>.</li>
+                      <li>Go to <strong>Authentication → Sign-in method</strong> and enable <strong>Email/Password</strong> and/or <strong>Google</strong>.</li>
+                      <li>In <strong>Project Settings → Your apps</strong>, register a Web App (<code>&lt;/&gt;</code>) and copy the <code>firebaseConfig</code> object.</li>
+                      <li>Paste the config into WatchVault <strong>Settings</strong>, enable <strong>Cloud Sync</strong>, and sign in!</li>
+                    </ol>
+                  </div>
+
+                  {/* Copyable Firestore Rules */}
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-emerald-400">Firestore Security Rules (Multi-User Isolated)</h4>
+                      <button
+                        type="button"
+                        onClick={() => copyText(USER_ISOLATED_RULES, 'Firestore Rules')}
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center gap-1"
+                      >
+                        <Icon name="copy" className="w-3 h-3" />
+                        <span>Copy Rules</span>
+                      </button>
+                    </div>
+                    <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-300 overflow-x-auto">
+                      {USER_ISOLATED_RULES}
+                    </pre>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'pwa' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                    <h3 className="text-sm font-bold text-white">Install WatchVault as a Mobile App (PWA)</h3>
+                    <p className="text-slate-400">
+                      Because WatchVault is a single-file Progressive Web App, you can host it free on <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, or <strong>Vercel</strong> and install it onto your phone without an app store:
+                    </p>
+                    <ul className="space-y-2 pt-1 text-slate-300">
+                      <li><strong>Android (Chrome):</strong> Open your hosted URL → tap the <strong>⋮ (three dots)</strong> menu → tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+                      <li><strong>iPhone / iPad (Safari):</strong> Open your hosted URL → tap the <strong>Share</strong> icon → scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                    </ul>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+                    <h3 className="text-sm font-bold text-indigo-300">Backups & Data Safety</h3>
+                    <p className="text-slate-400">
+                      Use <strong>Settings → Export JSON</strong> periodically to download a full backup of your movies, series, anime, and novels that you can restore anytime on any device.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3.5 border-t border-slate-800 flex items-center justify-between">
+              <span className="text-[11px] text-slate-500">WatchVault v2.0 • Multi-User PWA</span>
+              <button
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+              >
+                Got It
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

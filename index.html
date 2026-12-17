@@ -64,39 +64,37 @@
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
     // =========================================================================
-    // 1. INLINE SVG ICONS (Zero external icon dependency issues)
+    // 1. INLINE SVG ICON LIBRARY
     // =========================================================================
-    const Icon = ({ name, className = "w-4 h-4" }) => {
+    function Icon({ name, className = 'w-4 h-4' }) {
       const icons = {
-        play: <polygon points="6 3 20 12 6 21 6 3" />,
-        film: <><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/></>,
-        tv: <><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></>,
-        sparkles: <><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></>,
-        book: <><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></>,
-        search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
-        plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
-        minus: <path d="M5 12h14" />,
-        star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
-        settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></>,
-        help: <><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/></>,
-        user: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
-        users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
-        cloud: <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />,
+        play: <polygon points="5 3 19 12 5 21 5 3" />,
+        plus: <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>,
+        minus: <line x1="5" y1="12" x2="19" y2="12" />,
+        search: <><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>,
+        x: <><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>,
+        settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></>,
+        help: <><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" /></>,
+        film: <><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" /><line x1="7" y1="2" x2="7" y2="22" /><line x1="17" y1="2" x2="17" y2="22" /><line x1="2" y1="12" x2="22" y2="12" /><line x1="2" y1="7" x2="7" y2="7" /><line x1="2" y1="17" x2="7" y2="17" /><line x1="17" y1="17" x2="22" y2="17" /><line x1="17" y1="7" x2="22" y2="7" /></>,
+        tv: <><rect x="2" y="7" width="20" height="15" rx="2" ry="2" /><polyline points="17 2 12 7 7 2" /></>,
+        sparkles: <><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" /></>,
+        book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>,
+        user: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
+        users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+        edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
         check: <polyline points="20 6 9 17 4 12" />,
-        x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
-        edit: <><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></>,
-        trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>,
-        copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
-        download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>,
-        upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></>,
-        logOut: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>,
-        smartphone: <><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></>,
-        key: <><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></>,
-        alert: <><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>,
-        repeat: <><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></>,
-        calendar: <><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>,
+        star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
+        repeat: <><polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 0 1-4 4H3" /></>,
+        calendar: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></>,
+        trash: <><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
+        download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>,
+        upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></>,
+        copy: <><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
+        logOut: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>,
+        alert: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></>,
+        key: <><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></>,
+        smartphone: <><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></>,
       };
-
       return (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -111,11 +109,20 @@
           {icons[name] || null}
         </svg>
       );
-    };
+    }
 
     // =========================================================================
-    // 2. CONSTANTS, SAMPLE DATA & HELPERS
+    // 2. CONSTANTS, HARD-CODED FIREBASE CONFIG, SAMPLE DATA & HELPERS
     // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB6Oar9dSwJ8a_bH5TYiglS0FYo1eoG2WI",
+      authDomain: "my-watch-tracker-dd153.firebaseapp.com",
+      projectId: "my-watch-tracker-dd153",
+      storageBucket: "my-watch-tracker-dd153.firebasestorage.app",
+      messagingSenderId: "388991988827",
+      appId: "1:388991988827:web:cdee3696ed985cc02fbb7e"
+    };
+
     const STORAGE_KEYS = {
       ITEMS: 'watchvault_v2_items',
       SETTINGS: 'watchvault_v2_settings',
@@ -274,20 +281,26 @@ service cloud.firestore {
       return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450' viewBox='0 0 300 450'><rect width='300' height='450' fill='%231e293b'/><rect x='18' y='18' width='264' height='414' rx='18' fill='${accent}' fill-opacity='0.18' stroke='${accent}' stroke-width='2'/><text x='150' y='215' fill='%23f8fafc' font-family='sans-serif' font-size='18' font-weight='bold' text-anchor='middle'>${label}</text><text x='150' y='246' fill='%2394a3b8' font-family='sans-serif' font-size='12' text-anchor='middle'>${type.toUpperCase()}</text></svg>`;
     };
 
+    // Flexible parser: accepts strict JSON OR JS object snippet (`const firebaseConfig = { ... };`)
     function parseFirebaseConfig(raw) {
       if (!raw || !raw.trim()) return null;
       let cleaned = raw.trim()
-        .replace(/^(const|let|var)\s+\w+\s*=\s*/, '')
-        .replace(/;$/, '')
-        .trim();
+        .replace(/^(const|let|var)\s+\w+\s*=\s*/i, '')
+        .replace(/;\s*$/, '');
       try {
         return JSON.parse(cleaned);
       } catch (e) {
-        const jsonified = cleaned
-          .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-          .replace(/'/g, '"')
-          .replace(/,\s*}/g, '}');
-        return JSON.parse(jsonified);
+        try {
+          const jsonified = cleaned
+            .replace(/\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(jsonified);
+        } catch (err) {
+          return null;
+        }
       }
     }
 
@@ -295,28 +308,43 @@ service cloud.firestore {
     // 3. MAIN APPLICATION COMPONENT
     // =========================================================================
     function App() {
-      // Watchlist Items
+      // Library Items
       const [items, setItems] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEYS.ITEMS);
-          if (saved) return JSON.parse(saved);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
+          }
         } catch (e) {}
         return SAMPLE_ITEMS;
       });
 
-      // App & Multi-User Settings
+      // App & Multi-User Settings (Hard-coded Firebase Config enabled by default)
       const [settings, setSettings] = useState(() => {
-        try {
-          const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-          if (saved) return JSON.parse(saved);
-        } catch (e) {}
-        return {
+        const defaultSettings = {
           tmdbKey: '',
-          firebaseConfigRaw: '',
+          firebaseConfigRaw: JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2),
           syncMode: 'auth', // 'auth' (multi-user Firebase Auth) | 'room' (shared/private Room ID)
           syncRoomId: 'family-vault-01',
-          cloudEnabled: false,
+          cloudEnabled: true,
         };
+        try {
+          const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return {
+              ...defaultSettings,
+              ...parsed,
+              firebaseConfigRaw:
+                parsed.firebaseConfigRaw && parsed.firebaseConfigRaw.trim()
+                  ? parsed.firebaseConfigRaw
+                  : defaultSettings.firebaseConfigRaw,
+              cloudEnabled: parsed.cloudEnabled !== undefined ? parsed.cloudEnabled : true,
+            };
+          }
+        } catch (e) {}
+        return defaultSettings;
       });
 
       // Filters & Search
@@ -335,12 +363,15 @@ service cloud.firestore {
       const [completionPrompt, setCompletionPrompt] = useState(null);
 
       // Firebase Multi-User Auth & Firestore State
-      const [fbServices, setFbServices] = useState(null); // { app, auth, db, firestoreFns, authFns }
+      const [fbServices, setFbServices] = useState(null);
       const [currentUser, setCurrentUser] = useState(null);
-      const [syncStatus, setSyncStatus] = useState('local'); // 'local' | 'connecting' | 'auth_required' | 'synced' | 'error'
+      const [syncStatus, setSyncStatus] = useState('connecting'); // 'local' | 'connecting' | 'auth_required' | 'synced' | 'error'
       const [syncError, setSyncError] = useState('');
       const collectionRef = useRef(null);
       const isRemoteUpdate = useRef(false);
+      const unsubSnapshotRef = useRef(null);
+      const unsubAuthRef = useRef(null);
+      const pendingAuthOpenRef = useRef(false);
 
       // Toasts
       const [toasts, setToasts] = useState([]);
@@ -360,12 +391,8 @@ service cloud.firestore {
       }, [items]);
 
       // =========================================================================
-      // 4. FIREBASE INITIALIZATION & REAL-TIME SYNC
+      // 4. FIREBASE INITIALIZATION & REAL-TIME SYNC (v10.12.0 ESM CDN)
       // =========================================================================
-      const unsubSnapshotRef = useRef(null);
-      const unsubAuthRef = useRef(null);
-      const pendingAuthOpenRef = useRef(false);
-
       const mirrorToCloud = useCallback(async (action, payload) => {
         if (!collectionRef.current || isRemoteUpdate.current) return;
         try {
@@ -382,7 +409,6 @@ service cloud.firestore {
       }, []);
 
       useEffect(() => {
-        // Cleanup previous listeners
         if (unsubSnapshotRef.current) { unsubSnapshotRef.current(); unsubSnapshotRef.current = null; }
         if (unsubAuthRef.current) { unsubAuthRef.current(); unsubAuthRef.current = null; }
         collectionRef.current = null;
@@ -406,9 +432,9 @@ service cloud.firestore {
             }
 
             const [appMod, authMod, fsMod] = await Promise.all([
-              import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-              import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
-              import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
             ]);
 
             if (cancelled) return;
@@ -481,7 +507,7 @@ service cloud.firestore {
       }, [settings.cloudEnabled, settings.firebaseConfigRaw, settings.syncMode, settings.syncRoomId]);
 
       // =========================================================================
-      // 5. ITEM CRUD & EPISODE / CHAPTER / VOLUME / REWATCH STEPPERS
+      // 5. ITEM CRUD, STEPPERS & REWATCH / REREAD WORKFLOW
       // =========================================================================
       const handleAddItem = (data) => {
         const now = Date.now();
@@ -491,14 +517,14 @@ service cloud.firestore {
         const curP = data.status === 'completed' && totalP > 0 ? totalP : Number(data.currentProgress) || 0;
 
         const resolvedStart =
-          data.startDate !== undefined
+          data.startDate !== undefined && data.startDate !== ''
             ? data.startDate
             : data.status === 'watching' || data.status === 'completed'
             ? today
             : '';
 
         const resolvedCompleted =
-          data.completedDate !== undefined
+          data.completedDate !== undefined && data.completedDate !== ''
             ? data.completedDate
             : data.status === 'completed'
             ? today
@@ -536,12 +562,8 @@ service cloud.firestore {
         let nextCompletedDate = updated.completedDate || '';
         let nextStartDate = updated.startDate || '';
 
-        if (updated.status === 'completed' && !nextCompletedDate) {
-          nextCompletedDate = today;
-        }
-        if ((updated.status === 'watching' || updated.status === 'completed') && !nextStartDate) {
-          nextStartDate = today;
-        }
+        if (updated.status === 'completed' && !nextCompletedDate) nextCompletedDate = today;
+        if ((updated.status === 'watching' || updated.status === 'completed') && !nextStartDate) nextStartDate = today;
 
         const stamped = {
           ...updated,
@@ -564,7 +586,6 @@ service cloud.firestore {
         showToast(`Removed "${title}"`, 'info');
       };
 
-      // One-tap Rewatch / Reread workflow on Completed cards
       const handleStartRewatch = (item) => {
         const today = getTodayISO();
         const prevHistory = Array.isArray(item.watchHistory) ? [...item.watchHistory] : [];
@@ -591,7 +612,6 @@ service cloud.firestore {
         showToast(`Started ${verb} #${nextRewatchCount} of "${item.title}"!`, 'success');
       };
 
-      // Stepper for Episodes (TV/Anime), Chapters (Novels), or Toggle (Movies)
       const handleStepProgress = (item, delta, field = 'currentProgress') => {
         const today = getTodayISO();
 
@@ -638,7 +658,6 @@ service cloud.firestore {
         setItems((prev) => prev.map((it) => (it.id === item.id ? updated : it)));
         mirrorToCloud('upsert', updated);
 
-        // Prompt completion when reaching final chapter/episode
         if (!isVol && delta > 0 && item.totalProgress > 0 && nextVal === item.totalProgress && item.status !== 'completed') {
           setCompletionPrompt(updated);
         }
@@ -669,15 +688,12 @@ service cloud.firestore {
       // =========================================================================
       // 6. COMPUTED STATS & FILTERED LIST
       // =========================================================================
-      const stats = useMemo(() => {
-        return {
-          total: items.length,
-          active: items.filter((i) => i.status === 'watching').length,
-          completed: items.filter((i) => i.status === 'completed').length,
-          novels: items.filter((i) => i.type === 'novel').length,
-          animeTvMovies: items.filter((i) => i.type !== 'novel').length,
-        };
-      }, [items]);
+      const stats = useMemo(() => ({
+        total: items.length,
+        active: items.filter((i) => i.status === 'watching').length,
+        completed: items.filter((i) => i.status === 'completed').length,
+        novels: items.filter((i) => i.type === 'novel').length,
+      }), [items]);
 
       const filteredItems = useMemo(() => {
         return items
@@ -727,7 +743,6 @@ service cloud.firestore {
           {/* STICKY TOP NAVBAR */}
           <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
             <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-              {/* Brand */}
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
                   <Icon name="play" className="w-4 h-4 text-white fill-white ml-0.5" />
@@ -740,9 +755,8 @@ service cloud.firestore {
                 </div>
               </div>
 
-              {/* Action Controls: User/Sync Badge + Help Guide + Add + Settings */}
               <div className="flex items-center gap-1.5 sm:gap-2">
-                {/* Multi-User / Cloud Status Pill -> Opens Dedicated Auth / Account Modal */}
+                {/* Multi-User Account Pill -> Always opens dedicated AuthModal */}
                 <button
                   onClick={() => setShowAuthModal(true)}
                   title="Sign In / Account"
@@ -767,11 +781,13 @@ service cloud.firestore {
                         : 'bg-slate-500'
                     }`}
                   />
-                  <span className="max-w-[95px] truncate hidden sm:inline">
+                  <span className="max-w-[100px] truncate hidden sm:inline">
                     {syncStatus === 'synced'
                       ? currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Synced'
                       : syncStatus === 'auth_required'
                       ? 'Sign In'
+                      : syncStatus === 'connecting'
+                      ? 'Connecting...'
                       : syncStatus === 'error'
                       ? 'Sync Error'
                       : 'Local Mode'}
@@ -779,7 +795,6 @@ service cloud.firestore {
                   <Icon name={currentUser ? 'user' : 'users'} className="w-3.5 h-3.5 sm:hidden" />
                 </button>
 
-                {/* BUILT-IN HELP GUIDE BUTTON */}
                 <button
                   onClick={() => openHelpAt('quickstart')}
                   aria-label="Help Guide"
@@ -789,7 +804,6 @@ service cloud.firestore {
                   <span className="hidden sm:inline">Help Guide</span>
                 </button>
 
-                {/* Add Title Button */}
                 <button
                   onClick={() => setIsAddOpen(true)}
                   className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition"
@@ -798,7 +812,6 @@ service cloud.firestore {
                   <span>Add</span>
                 </button>
 
-                {/* Settings Button */}
                 <button
                   onClick={() => setIsSettingsOpen(true)}
                   aria-label="Settings"
@@ -810,9 +823,8 @@ service cloud.firestore {
             </div>
           </header>
 
-          {/* MAIN BODY */}
+          {/* MAIN CONTENT */}
           <main className="flex-1 max-w-6xl w-full mx-auto px-4 pt-4 space-y-4">
-            {/* SUMMARY METRICS STRIP */}
             <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3">
                 <div className="text-[11px] text-slate-400 font-medium">Total Library</div>
@@ -832,10 +844,9 @@ service cloud.firestore {
               </div>
             </section>
 
-            {/* Sign-In Prompt Banner when Multi-User Auth Mode is Enabled */}
             {syncStatus === 'auth_required' && (
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200">
-                <span>Multi-User Cloud Sync is enabled. Sign in to load your private user library.</span>
+                <span>Multi-User Cloud Sync is ready. Sign in to sync your private library across all devices.</span>
                 <button
                   onClick={() => setShowAuthModal(true)}
                   className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition"
@@ -845,7 +856,6 @@ service cloud.firestore {
               </div>
             )}
 
-            {/* Demo Items Banner */}
             {items.some((i) => i.isSample) && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-indigo-950/45 border border-indigo-500/30 text-xs text-indigo-200">
                 <span>Showing starter titles across Novels, Anime, TV & Movies.</span>
@@ -866,10 +876,9 @@ service cloud.firestore {
               </div>
             )}
 
-            {/* FILTER BAR: CATEGORY PILLS + SEARCH + SORT */}
+            {/* FILTER BAR */}
             <section className="space-y-2.5">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-                {/* Media Category Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   {MEDIA_TYPES.map((m) => {
                     const active = mediaFilter === m.id;
@@ -890,7 +899,6 @@ service cloud.firestore {
                   })}
                 </div>
 
-                {/* Search & Sort */}
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 md:w-64">
                     <Icon name="search" className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -926,7 +934,6 @@ service cloud.firestore {
                 </div>
               </div>
 
-              {/* Status Tabs */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-800/80 pb-2.5">
                 <button
                   onClick={() => setStatusFilter('all')}
@@ -1066,7 +1073,6 @@ service cloud.firestore {
             </div>
           )}
 
-          {/* ADD MODAL */}
           {isAddOpen && (
             <AddMediaModal
               tmdbKey={settings.tmdbKey}
@@ -1079,7 +1085,6 @@ service cloud.firestore {
             />
           )}
 
-          {/* EDIT MODAL */}
           {editingItem && (
             <EditMediaModal
               item={editingItem}
@@ -1089,18 +1094,12 @@ service cloud.firestore {
             />
           )}
 
-          {/* SETTINGS & MULTI-USER AUTH MODAL */}
           {isSettingsOpen && (
             <SettingsModal
               settings={settings}
               setSettings={setSettings}
-              fbServices={fbServices}
-              currentUser={currentUser}
-              syncStatus={syncStatus}
-              syncError={syncError}
               items={items}
               setItems={setItems}
-              collectionRef={collectionRef}
               showToast={showToast}
               onSavedWithCloud={() => {
                 pendingAuthOpenRef.current = true;
@@ -1115,7 +1114,6 @@ service cloud.firestore {
             />
           )}
 
-          {/* DEDICATED SIGN IN / CREATE ACCOUNT MODAL */}
           {showAuthModal && (
             <AuthModal
               settings={settings}
@@ -1132,7 +1130,6 @@ service cloud.firestore {
             />
           )}
 
-          {/* BUILT-IN HELP GUIDE MODAL */}
           {isHelpOpen && (
             <HelpGuideModal
               initialTab={helpDefaultTab}
@@ -1200,7 +1197,6 @@ service cloud.firestore {
 
       return (
         <article className="group bg-slate-900/90 hover:bg-slate-900 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-3 flex gap-3.5 transition">
-          {/* Cover / Poster */}
           <div
             onClick={onEdit}
             className="w-20 sm:w-24 h-32 sm:h-36 rounded-xl overflow-hidden bg-slate-800 shrink-0 cursor-pointer relative"
@@ -1223,7 +1219,6 @@ service cloud.firestore {
             )}
           </div>
 
-          {/* Info & Steppers */}
           <div className="flex-1 min-w-0 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between gap-1">
@@ -1263,7 +1258,6 @@ service cloud.firestore {
                 {item.title}
               </h3>
 
-              {/* Author for Novels OR Status/Year */}
               <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 truncate">
                 <span className={`px-1.5 rounded border text-[10px] font-medium shrink-0 ${statusMeta.color}`}>
                   {statusMeta.shortLabel}
@@ -1275,7 +1269,6 @@ service cloud.firestore {
                 )}
               </div>
 
-              {/* Start / Completion Dates Metadata */}
               {(item.startDate || item.completedDate) && (
                 <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 mt-1 text-[10px] text-slate-400">
                   {item.startDate && (
@@ -1298,7 +1291,6 @@ service cloud.firestore {
               )}
             </div>
 
-            {/* Bottom Progress Controls */}
             <div className="mt-2 pt-2 border-t border-slate-800/70 space-y-1.5">
               {isMovie ? (
                 <div className="flex items-center justify-between gap-1.5">
@@ -1329,7 +1321,6 @@ service cloud.firestore {
                   </div>
                 </div>
               ) : isNovel ? (
-                /* NOVEL DUAL STEPPERS: CHAPTER + VOLUME */
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-semibold text-slate-300">
@@ -1388,7 +1379,6 @@ service cloud.firestore {
                   </div>
                 </div>
               ) : (
-                /* TV & ANIME EPISODE STEPPER */
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-300">
                     Ep <strong className="text-white">{item.currentProgress || 0}</strong>
@@ -1424,7 +1414,6 @@ service cloud.firestore {
                 </div>
               )}
 
-              {/* Progress Bar */}
               <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
@@ -1440,11 +1429,11 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 9. ADD MEDIA & NOVEL SEARCH MODAL (ANILIST, OPEN LIBRARY, TMDB, MANUAL)
+    // 9. ADD MEDIA & NOVEL SEARCH MODAL
     // =========================================================================
     function AddMediaModal({ tmdbKey, onClose, onAdd, onOpenHelp }) {
-      const [tab, setTab] = useState('anime'); // 'anime' | 'novel' | 'tmdb' | 'manual'
-      const [novelProvider, setNovelProvider] = useState('anilist_ln'); // 'anilist_ln' | 'openlibrary'
+      const [tab, setTab] = useState('anime');
+      const [novelProvider, setNovelProvider] = useState('anilist_ln');
       const [query, setQuery] = useState('');
       const [results, setResults] = useState([]);
       const [loading, setLoading] = useState(false);
@@ -1478,7 +1467,6 @@ service cloud.firestore {
       const handleSearch = async (e) => {
         if (e) e.preventDefault();
         if (!query.trim()) return;
-
         setLoading(true);
         setError('');
         setResults([]);
@@ -1544,9 +1532,8 @@ service cloud.firestore {
                 };
               });
               setResults(mapped);
-              if (!mapped.length) setError('No Light Novels found on AniList. Try switching to Open Library or Manual Entry.');
+              if (!mapped.length) setError('No Light Novels found on AniList. Try Open Library or Manual Entry.');
             } else {
-              // Open Library Search API (Free, no key required)
               const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query.trim())}&limit=12`);
               const json = await res.json();
               if (!res.ok) throw new Error('Open Library request failed');
@@ -1664,7 +1651,6 @@ service cloud.firestore {
               </button>
             </div>
 
-            {/* Source Tabs */}
             <div className="px-5 pt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-800/80 pb-3">
               {[
                 { id: 'anime', label: 'Anime (Free)', activeCls: 'bg-violet-600 text-white' },
@@ -1687,7 +1673,6 @@ service cloud.firestore {
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
               {tab !== 'manual' ? (
                 <>
-                  {/* Novel Sub-Provider Toggle */}
                   {tab === 'novel' && (
                     <div className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
                       <button
@@ -1711,7 +1696,6 @@ service cloud.firestore {
                     </div>
                   )}
 
-                  {/* Quick Add Status & Platform */}
                   <div className="space-y-2.5 bg-slate-950/60 p-3 rounded-2xl border border-slate-800/80">
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
@@ -1785,7 +1769,6 @@ service cloud.firestore {
                     </div>
                   </div>
 
-                  {/* Search Input */}
                   <form onSubmit={handleSearch} className="flex gap-2">
                     <input
                       type="text"
@@ -1824,7 +1807,6 @@ service cloud.firestore {
                     </div>
                   )}
 
-                  {/* Results */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {results.map((r) => (
                       <div
@@ -1856,7 +1838,6 @@ service cloud.firestore {
                   </div>
                 </>
               ) : (
-                /* MANUAL ENTRY FORM (Supports Web Novels, Movies, TV, Anime) */
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -1991,7 +1972,6 @@ service cloud.firestore {
                     </div>
                   </div>
 
-                  {/* Start Date, Completion Date & Rewatch/Reread Counter */}
                   <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
@@ -2256,7 +2236,6 @@ service cloud.firestore {
                 </div>
               </div>
 
-              {/* Start Date, Completion Date & Rewatch / Reread Counter */}
               <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
@@ -2303,9 +2282,7 @@ service cloud.firestore {
                       {isNovel ? 'Times Reread' : 'Times Rewatched'}
                     </div>
                     <div className="text-[10px] text-slate-400">
-                      {rewatchCount === 0
-                        ? `0 rewatches (${totalCompletions} completed)`
-                        : `${rewatchCount} ${isNovel ? 'reread' : 'rewatch'}${rewatchCount > 1 ? 'es' : ''} (${totalCompletions} total completions)`}
+                      Total completions logged: <strong className="text-slate-200">{totalCompletions}</strong>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -2328,11 +2305,13 @@ service cloud.firestore {
                 </div>
 
                 {form.watchHistory && form.watchHistory.length > 0 && (
-                  <div className="pt-1.5 border-t border-slate-800/70 text-[10px] text-slate-400">
-                    Previous finish dates:{' '}
-                    <span className="text-slate-300">
-                      {form.watchHistory.map((d) => formatDisplayDate(d)).join(' • ')}
-                    </span>
+                  <div className="pt-1.5 border-t border-slate-800/60 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] text-slate-500">Past completions:</span>
+                    {form.watchHistory.map((d, i) => (
+                      <span key={i} className="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">
+                        {formatDisplayDate(d)}
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>
@@ -2340,7 +2319,7 @@ service cloud.firestore {
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">Cover / Poster URL</label>
                 <input
-                  type="text"
+                  type="url"
                   value={form.poster || ''}
                   onChange={(e) => setForm({ ...form, poster: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
@@ -2357,12 +2336,12 @@ service cloud.firestore {
                 />
               </div>
 
-              <div className="pt-2 flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 pt-2">
                 {!confirmDel ? (
                   <button
                     type="button"
                     onClick={() => setConfirmDel(true)}
-                    className="px-3.5 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5"
+                    className="px-3 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Icon name="trash" className="w-3.5 h-3.5" />
                     <span>Delete</span>
@@ -2370,16 +2349,16 @@ service cloud.firestore {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => onDelete(item.id, item.title)}
-                    className="px-3.5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"
+                    onClick={() => onDelete(form.id, form.title)}
+                    className="px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
                   >
-                    Confirm?
+                    Confirm Delete
                   </button>
                 )}
 
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
                 >
                   Save Changes
                 </button>
@@ -2391,129 +2370,71 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 11. SETTINGS & MULTI-USER ACCOUNT MODAL
+    // 11. SETTINGS MODAL (TMDB KEY, FIREBASE CONFIG + RESET TO DEFAULT, BACKUP)
     // =========================================================================
-    function SettingsModal({
-      settings,
-      setSettings,
-      fbServices,
-      currentUser,
-      syncStatus,
-      syncError,
-      items,
-      setItems,
-      collectionRef,
-      showToast,
-      onSavedWithCloud,
-      onOpenHelp,
-      onClose,
-    }) {
+    function SettingsModal({ settings, setSettings, items, setItems, showToast, onSavedWithCloud, onOpenHelp, onClose }) {
       const [local, setLocal] = useState({ ...settings });
-      const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
-      const [email, setEmail] = useState('');
-      const [password, setPassword] = useState('');
-      const [authLoading, setAuthLoading] = useState(false);
       const fileRef = useRef(null);
-
-      const handleEmailAuth = async (e) => {
-        e.preventDefault();
-        if (!fbServices) return;
-        setAuthLoading(true);
-        try {
-          const { auth, authMod } = fbServices;
-          if (authMode === 'signup') {
-            await authMod.createUserWithEmailAndPassword(auth, email.trim(), password);
-            showToast('Account created & signed in!', 'success');
-          } else {
-            await authMod.signInWithEmailAndPassword(auth, email.trim(), password);
-            showToast('Signed in!', 'success');
-          }
-          setEmail('');
-          setPassword('');
-        } catch (err) {
-          showToast(err.message, 'error');
-        } finally {
-          setAuthLoading(false);
-        }
-      };
-
-      const handleGoogleSignIn = async () => {
-        if (!fbServices) return;
-        setAuthLoading(true);
-        try {
-          const { auth, authMod } = fbServices;
-          const provider = new authMod.GoogleAuthProvider();
-          await authMod.signInWithPopup(auth, provider);
-          showToast('Signed in with Google!', 'success');
-        } catch (err) {
-          showToast(err.message, 'error');
-        } finally {
-          setAuthLoading(false);
-        }
-      };
-
-      const handleSignOut = async () => {
-        if (!fbServices) return;
-        await fbServices.authMod.signOut(fbServices.auth);
-        showToast('Signed out', 'info');
-      };
 
       const handleExportJSON = () => {
         const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `watchvault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `watchvault-backup-${getTodayISO()}.json`;
+        document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('Exported JSON backup', 'success');
+        showToast('Exported JSON backup!', 'success');
       };
 
       const handleImportJSON = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (evt) => {
+        reader.onload = (ev) => {
           try {
-            const parsed = JSON.parse(evt.target.result);
-            if (!Array.isArray(parsed)) throw new Error('Invalid JSON backup');
-            setItems((prev) => {
-              const ids = new Set(prev.map((p) => p.id));
-              const next = [...prev];
-              parsed.forEach((entry) => {
-                if (entry.title) {
-                  const item = {
-                    ...entry,
-                    id: entry.id && !ids.has(entry.id) ? entry.id : 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                    updatedAt: entry.updatedAt || Date.now(),
-                  };
-                  next.push(item);
-                  if (collectionRef.current) {
-                    const { col, fsMod } = collectionRef.current;
-                    fsMod.setDoc(fsMod.doc(col, item.id), item, { merge: true }).catch(() => {});
-                  }
-                }
-              });
-              return next;
-            });
-            showToast(`Imported ${parsed.length} titles!`, 'success');
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid JSON backup file.');
+            setItems(parsed);
+            showToast(`Imported ${parsed.length} items!`, 'success');
           } catch (err) {
-            showToast('Import failed: ' + err.message, 'error');
+            showToast(err.message || 'Failed to import JSON', 'error');
           }
         };
         reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        if (local.cloudEnabled && local.firebaseConfigRaw.trim()) {
+          const parsed = parseFirebaseConfig(local.firebaseConfigRaw);
+          if (!parsed || !parsed.apiKey || !parsed.projectId) {
+            showToast('Invalid Firebase Config JSON. Check apiKey and projectId.', 'error');
+            return;
+          }
+        }
+        setSettings(local);
+        showToast('Settings saved!', 'success');
+        if (local.cloudEnabled && local.syncMode === 'auth') {
+          onSavedWithCloud();
+        } else {
+          onClose();
+        }
       };
 
       return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-white">Multi-User Account, Sync & Keys</h2>
+              <h2 className="text-base font-bold text-white">Settings, Sync & Keys</h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onOpenHelp('firebase')}
-                  className="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-semibold flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold flex items-center gap-1"
                 >
                   <Icon name="help" className="w-3.5 h-3.5" />
                   <span>Setup Guide</span>
@@ -2524,243 +2445,150 @@ service cloud.firestore {
               </div>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-5">
-              {/* MULTI-USER AUTHENTICATION CARD (When Firebase is initialized & Auth mode chosen) */}
-              {settings.cloudEnabled && settings.syncMode === 'auth' && fbServices && (
-                <div className="p-4 rounded-2xl bg-slate-950 border border-indigo-500/30 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
-                      User Account (Isolated Library)
-                    </span>
-                    {currentUser && (
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        className="text-xs text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1"
-                      >
-                        <Icon name="logOut" className="w-3.5 h-3.5" />
-                        <span>Sign Out</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {currentUser ? (
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-200 font-bold text-sm">
-                        {(currentUser.email || 'U')[0].toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold text-white truncate">
-                          {currentUser.displayName || currentUser.email}
-                        </div>
-                        <div className="text-[11px] text-emerald-400">
-                          Connected • Syncing to private UID vault
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <button
-                        type="button"
-                        onClick={handleGoogleSignIn}
-                        disabled={authLoading}
-                        className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-950 text-xs font-bold transition"
-                      >
-                        Continue with Google
-                      </button>
-
-                      <div className="text-center text-[11px] text-slate-500">or with Email & Password</div>
-
-                      <form onSubmit={handleEmailAuth} className="space-y-2">
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="Email address"
-                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
-                        />
-                        <input
-                          type="password"
-                          required
-                          minLength="6"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Password (min 6 characters)"
-                          className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
-                        />
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="submit"
-                            disabled={authLoading}
-                            className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
-                          >
-                            {authMode === 'signin' ? 'Sign In' : 'Create Account'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
-                            className="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs"
-                          >
-                            {authMode === 'signin' ? 'Need Account?' : 'Have Account?'}
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  )}
+            <form onSubmit={handleSave} className="p-5 overflow-y-auto space-y-5">
+              {/* 1. TMDB API Key */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                    1. TMDB API Key (Movies & TV)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onOpenHelp('apis')}
+                    className="text-[11px] text-sky-400 hover:underline"
+                  >
+                    How to get free key?
+                  </button>
                 </div>
-              )}
+                <input
+                  type="text"
+                  value={local.tmdbKey}
+                  onChange={(e) => setLocal({ ...local, tmdbKey: e.target.value })}
+                  placeholder="Paste 32-character TMDB v3 API key..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500"
+                />
+              </div>
 
-              {/* CONFIGURATION FORM */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setSettings(local);
-                  showToast('Settings saved', 'success');
-                  if (local.cloudEnabled && local.syncMode === 'auth' && local.firebaseConfigRaw.trim() && onSavedWithCloud) {
-                    onSavedWithCloud();
-                  } else if (!local.cloudEnabled) {
-                    onClose();
-                  }
-                }}
-                className="space-y-4"
-              >
-                {/* TMDB API Key */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                      1. TMDB API Key (Movies & TV)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => onOpenHelp('apis')}
-                      className="text-[11px] text-sky-300 underline"
-                    >
-                      How to get free key?
-                    </button>
-                  </div>
-                  <input
-                    type="password"
-                    value={local.tmdbKey}
-                    onChange={(e) => setLocal({ ...local, tmdbKey: e.target.value })}
-                    placeholder="Paste 32-character TMDB v3 API key..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-                  />
+              {/* 2. Firebase Cloud Sync */}
+              <div className="space-y-3 pt-3 border-t border-slate-800">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    2. Firebase Multi-User Cloud Sync
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={local.cloudEnabled}
+                      onChange={(e) => setLocal({ ...local, cloudEnabled: e.target.checked })}
+                      className="w-4 h-4 accent-emerald-500 rounded"
+                    />
+                    <span>Enable Cloud</span>
+                  </label>
                 </div>
 
-                {/* Firebase Sync Configuration */}
-                <div className="space-y-3 pt-3 border-t border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                      2. Firebase Multi-User Cloud Sync
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={local.cloudEnabled}
-                        onChange={(e) => setLocal({ ...local, cloudEnabled: e.target.checked })}
-                        className="accent-emerald-500 w-4 h-4"
-                      />
-                      <span className="text-xs font-semibold text-white">Enable Cloud</span>
-                    </label>
-                  </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLocal({ ...local, syncMode: 'auth' })}
+                    className={`p-2.5 rounded-xl border text-left transition ${
+                      local.syncMode === 'auth'
+                        ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">Multi-User Login</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">Private UID per user</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocal({ ...local, syncMode: 'room' })}
+                    className={`p-2.5 rounded-xl border text-left transition ${
+                      local.syncMode === 'room'
+                        ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">Shared / Room ID</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">No login required</div>
+                  </button>
+                </div>
 
-                  {syncStatus === 'error' && syncError && (
-                    <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
-                      <Icon name="alert" className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-                      <span>{syncError}</span>
-                    </div>
-                  )}
-
-                  {/* Sync Mode Selector */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLocal({ ...local, syncMode: 'auth' })}
-                      className={`p-2.5 rounded-xl border text-left transition ${
-                        local.syncMode === 'auth'
-                          ? 'bg-indigo-600/20 border-indigo-500 text-white'
-                          : 'bg-slate-950 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">Multi-User Login</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">Private UID per user</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLocal({ ...local, syncMode: 'room' })}
-                      className={`p-2.5 rounded-xl border text-left transition ${
-                        local.syncMode === 'room'
-                          ? 'bg-emerald-600/20 border-emerald-500 text-white'
-                          : 'bg-slate-950 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">Shared / Room ID</div>
-                      <div className="text-[10px] opacity-80 mt-0.5">No login required</div>
-                    </button>
-                  </div>
-
-                  {local.syncMode === 'room' && (
-                    <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1">Vault Room ID</label>
-                      <input
-                        type="text"
-                        value={local.syncRoomId}
-                        onChange={(e) => setLocal({ ...local, syncRoomId: e.target.value })}
-                        placeholder="e.g. family-watchlist-2026"
-                        className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-                      />
-                    </div>
-                  )}
-
+                {local.syncMode === 'room' && (
                   <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1">
-                      Firebase Config Object (JSON or JS snippet)
-                    </label>
-                    <textarea
-                      rows="3"
-                      value={local.firebaseConfigRaw}
-                      onChange={(e) => setLocal({ ...local, firebaseConfigRaw: e.target.value })}
-                      placeholder={'{\n  "apiKey": "AIzaSy...",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app"\n}'}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-[11px] text-slate-200"
+                    <label className="block text-xs font-medium text-slate-300 mb-1">Vault Room ID</label>
+                    <input
+                      type="text"
+                      value={local.syncRoomId}
+                      onChange={(e) => setLocal({ ...local, syncRoomId: e.target.value })}
+                      placeholder="e.g. family-vault-01"
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
                     />
                   </div>
-                </div>
+                )}
 
-                {/* Backup / Export */}
-                <div className="space-y-2 pt-3 border-t border-slate-800">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-indigo-400">
-                    3. JSON Backup & Restore
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-medium text-slate-300">
+                      Firebase Config Object (JSON or JS snippet)
+                    </label>
                     <button
                       type="button"
-                      onClick={handleExportJSON}
-                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+                      onClick={() =>
+                        setLocal({
+                          ...local,
+                          firebaseConfigRaw: JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2),
+                          cloudEnabled: true,
+                          syncMode: 'auth',
+                        })
+                      }
+                      className="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold"
                     >
-                      <Icon name="download" className="w-3.5 h-3.5" />
-                      <span>Export JSON</span>
+                      Reset to Default
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
-                    >
-                      <Icon name="upload" className="w-3.5 h-3.5" />
-                      <span>Import JSON</span>
-                    </button>
-                    <input ref={fileRef} type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
                   </div>
+                  <textarea
+                    rows="5"
+                    value={local.firebaseConfigRaw}
+                    onChange={(e) => setLocal({ ...local, firebaseConfigRaw: e.target.value })}
+                    placeholder={'{\n  "apiKey": "AIzaSy...",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app"\n}'}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-[11px] text-slate-200 focus:outline-none focus:border-emerald-500"
+                  />
                 </div>
+              </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition"
-                >
-                  Save & Apply Settings
-                </button>
-              </form>
-            </div>
+              {/* 3. Backup / Export */}
+              <div className="space-y-2 pt-3 border-t border-slate-800">
+                <label className="block text-xs font-bold uppercase tracking-wider text-indigo-400">
+                  3. JSON Backup & Restore
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportJSON}
+                    className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Icon name="download" className="w-3.5 h-3.5" />
+                    <span>Export JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Icon name="upload" className="w-3.5 h-3.5" />
+                    <span>Import JSON</span>
+                  </button>
+                  <input ref={fileRef} type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition"
+              >
+                Save & Apply Settings
+              </button>
+            </form>
           </div>
         </div>
       );
@@ -2770,7 +2598,7 @@ service cloud.firestore {
     // 11B. DEDICATED SIGN IN / CREATE ACCOUNT MODAL
     // =========================================================================
     function AuthModal({ settings, fbServices, currentUser, syncStatus, syncError, showToast, onOpenSettings, onClose }) {
-      const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
+      const [authMode, setAuthMode] = useState('signin');
       const [email, setEmail] = useState('');
       const [password, setPassword] = useState('');
       const [authLoading, setAuthLoading] = useState(false);
@@ -2780,6 +2608,9 @@ service cloud.firestore {
         const code = err?.code || '';
         if (code === 'auth/unauthorized-domain') {
           return 'Domain not authorized. Add your domain (e.g. amatpejal.github.io) in Firebase Console → Authentication → Settings → Authorized domains.';
+        }
+        if (code === 'auth/popup-blocked') {
+          return 'Sign-in popup was blocked by your browser. Allow popups for this site or use Email/Password sign-in.';
         }
         if (code === 'auth/operation-not-allowed') {
           return 'Sign-in method disabled. Enable Email/Password or Google in Firebase Console → Authentication → Sign-in method.';
@@ -2872,13 +2703,13 @@ service cloud.firestore {
               {(!settings.cloudEnabled || !settings.firebaseConfigRaw.trim()) ? (
                 <div className="text-center space-y-3 py-2">
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    You are currently in <strong>Local Mode</strong>. Enable Cloud Sync and paste your Firebase config in Settings to sign in and sync across devices.
+                    You are currently in <strong>Local Mode</strong>. Enable Cloud Sync in Settings to sign in and sync across devices.
                   </p>
                   <button
                     onClick={onOpenSettings}
                     className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
                   >
-                    Open Settings to Connect Firebase
+                    Open Settings
                   </button>
                 </div>
               ) : currentUser ? (
@@ -3004,7 +2835,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 12. COMPREHENSIVE BUILT-IN HELP GUIDE MODAL
+    // 12. BUILT-IN HELP GUIDE MODAL (4 TABS)
     // =========================================================================
     function HelpGuideModal({ initialTab = 'quickstart', showToast, onOpenSettings, onClose }) {
       const [activeTab, setActiveTab] = useState(initialTab);
@@ -3029,7 +2860,6 @@ service cloud.firestore {
       return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-fade-up">
-            {/* Header */}
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
@@ -3045,7 +2875,6 @@ service cloud.firestore {
               </button>
             </div>
 
-            {/* Guide Navigation Tabs */}
             <div className="px-5 pt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-800/80 pb-3">
               {guideTabs.map((t) => (
                 <button
@@ -3063,14 +2892,13 @@ service cloud.firestore {
               ))}
             </div>
 
-            {/* Guide Content Body */}
             <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed flex-1">
               {activeTab === 'quickstart' && (
                 <div className="space-y-4">
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                     <h3 className="text-sm font-bold text-white">Tracking Movies, TV Series, Anime & Novels</h3>
                     <p className="text-slate-400">
-                      WatchVault works immediately offline in your browser and supports four media types under one roof:
+                      WatchVault works immediately offline in your browser and syncs in real time once signed in:
                     </p>
                     <ul className="space-y-2 pt-1">
                       <li className="flex items-start gap-2">
@@ -3079,7 +2907,7 @@ service cloud.firestore {
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] mt-0.5">Novels</span>
-                        <span>Tap <strong>+ Add</strong> → <strong>Novels / Books (Free)</strong> to search <strong>AniList Light Novels</strong> or <strong>Open Library</strong>, or use <strong>Manual Entry</strong> for web novels (Webnovel, RoyalRoad, etc.). Novel cards give you separate <strong>+Ch</strong> and <strong>+Vol</strong> steppers.</span>
+                        <span>Tap <strong>+ Add</strong> → <strong>Novels / Books (Free)</strong> to search <strong>AniList Light Novels</strong> or <strong>Open Library</strong>, or use <strong>Manual Entry</strong> for web novels. Novel cards have separate <strong>+Ch</strong> and <strong>+Vol</strong> steppers.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold text-[10px] mt-0.5">TV & Movies</span>
@@ -3091,7 +2919,7 @@ service cloud.firestore {
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                     <h3 className="text-sm font-bold text-white">Quick Card Controls, Rewatches & Dates</h3>
                     <ul className="list-disc pl-4 space-y-1.5 text-slate-400">
-                      <li><strong className="text-slate-200">+1 / +Ch / +Vol buttons:</strong> Update your progress directly from the card. Reaching the final episode or chapter automatically prompts you to move the title to <strong>Completed</strong> and logs today’s completion date.</li>
+                      <li><strong className="text-slate-200">+1 / +Ch / +Vol buttons:</strong> Update your progress directly from the card. Reaching the final episode or chapter prompts you to move the title to <strong>Completed</strong> and logs today’s completion date.</li>
                       <li><strong className="text-slate-200">Rewatch / Reread button:</strong> Completed cards display a one-tap <strong>Rewatch</strong> or <strong>Reread</strong> button that increments your rewatch/reread counter, archives your previous completion date, resets progress to 0, and moves the title back to <strong>Active</strong>.</li>
                       <li><strong className="text-slate-200">Tap Poster or Pencil Icon:</strong> Edit your personal 1–10 score, Start & Completion dates, rewatch count, platform tag, cover URL, or personal notes.</li>
                     </ul>
@@ -3131,17 +2959,15 @@ service cloud.firestore {
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                     <h3 className="text-sm font-bold text-white">Multi-User Mode & Cloud Sync Setup</h3>
                     <p className="text-slate-400">
-                      Connecting a free <strong>Firebase</strong> project lets multiple users sign in with their own Google or Email/Password accounts—each user gets their own completely private watchlist synced across phone and desktop.
+                      Your Firebase project (<code>my-watch-tracker-dd153</code>) is pre-configured by default. Every user who signs in gets their own completely private watchlist under <code>watch_vault_users/&#123;uid&#125;/items</code>.
                     </p>
                     <ol className="list-decimal pl-4 space-y-1.5 text-slate-300 pt-1">
-                      <li>Open <strong>console.firebase.google.com</strong> → Create a project → Enable <strong>Firestore Database</strong>.</li>
-                      <li>Go to <strong>Authentication → Sign-in method</strong> and enable <strong>Email/Password</strong> and/or <strong>Google</strong>.</li>
-                      <li>In <strong>Project Settings → Your apps</strong>, register a Web App (<code>&lt;/&gt;</code>) and copy the <code>firebaseConfig</code> object.</li>
-                      <li>Paste the config into WatchVault <strong>Settings</strong>, enable <strong>Cloud Sync</strong>, and sign in!</li>
+                      <li>Open <strong>console.firebase.google.com</strong> → <strong>Authentication → Sign-in method</strong> and enable <strong>Email/Password</strong> and/or <strong>Google</strong>.</li>
+                      <li>Under <strong>Authentication → Settings → Authorized domains</strong>, add your GitHub Pages domain (e.g., <code>amatpejal.github.io</code>).</li>
+                      <li>In <strong>Firestore Database → Rules</strong>, paste the rules below and click <strong>Publish</strong>.</li>
                     </ol>
                   </div>
 
-                  {/* Copyable Firestore Rules */}
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-emerald-400">Firestore Security Rules (Multi-User Isolated)</h4>
@@ -3166,7 +2992,7 @@ service cloud.firestore {
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                     <h3 className="text-sm font-bold text-white">Install WatchVault as a Mobile App (PWA)</h3>
                     <p className="text-slate-400">
-                      Because WatchVault is a single-file Progressive Web App, you can host it free on <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, or <strong>Vercel</strong> and install it onto your phone without an app store:
+                      Host <code>index.html</code> free on <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, or <strong>Vercel</strong> and install it onto your phone without an app store:
                     </p>
                     <ul className="space-y-2 pt-1 text-slate-300">
                       <li><strong>Android (Chrome):</strong> Open your hosted URL → tap the <strong>⋮ (three dots)</strong> menu → tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
@@ -3184,7 +3010,6 @@ service cloud.firestore {
               )}
             </div>
 
-            {/* Footer */}
             <div className="px-5 py-3.5 border-t border-slate-800 flex items-center justify-between">
               <span className="text-[11px] text-slate-500">WatchVault v2.0 • Multi-User PWA</span>
               <button

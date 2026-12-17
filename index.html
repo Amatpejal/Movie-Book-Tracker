@@ -329,6 +329,7 @@ service cloud.firestore {
       const [isAddOpen, setIsAddOpen] = useState(false);
       const [editingItem, setEditingItem] = useState(null);
       const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+      const [showAuthModal, setShowAuthModal] = useState(false);
       const [isHelpOpen, setIsHelpOpen] = useState(false);
       const [helpDefaultTab, setHelpDefaultTab] = useState('quickstart');
       const [completionPrompt, setCompletionPrompt] = useState(null);
@@ -357,6 +358,127 @@ service cloud.firestore {
       useEffect(() => {
         try { localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items)); } catch (e) {}
       }, [items]);
+
+      // =========================================================================
+      // 4. FIREBASE INITIALIZATION & REAL-TIME SYNC
+      // =========================================================================
+      const unsubSnapshotRef = useRef(null);
+      const unsubAuthRef = useRef(null);
+      const pendingAuthOpenRef = useRef(false);
+
+      const mirrorToCloud = useCallback(async (action, payload) => {
+        if (!collectionRef.current || isRemoteUpdate.current) return;
+        try {
+          const { col, fsMod } = collectionRef.current;
+          if (action === 'upsert') {
+            await fsMod.setDoc(fsMod.doc(col, payload.id), payload, { merge: true });
+          } else if (action === 'delete') {
+            await fsMod.deleteDoc(fsMod.doc(col, payload));
+          }
+        } catch (err) {
+          console.error('Firestore mirror error:', err);
+          setSyncError(err.message || 'Cloud write failed');
+        }
+      }, []);
+
+      useEffect(() => {
+        // Cleanup previous listeners
+        if (unsubSnapshotRef.current) { unsubSnapshotRef.current(); unsubSnapshotRef.current = null; }
+        if (unsubAuthRef.current) { unsubAuthRef.current(); unsubAuthRef.current = null; }
+        collectionRef.current = null;
+
+        if (!settings.cloudEnabled || !settings.firebaseConfigRaw.trim()) {
+          setFbServices(null);
+          setCurrentUser(null);
+          setSyncStatus('local');
+          setSyncError('');
+          return;
+        }
+
+        let cancelled = false;
+        const initFirebase = async () => {
+          setSyncStatus('connecting');
+          setSyncError('');
+          try {
+            const config = parseFirebaseConfig(settings.firebaseConfigRaw);
+            if (!config || !config.apiKey || !config.projectId) {
+              throw new Error('Invalid Firebase config. Make sure apiKey and projectId are included.');
+            }
+
+            const [appMod, authMod, fsMod] = await Promise.all([
+              import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
+            ]);
+
+            if (cancelled) return;
+
+            const existingApps = appMod.getApps();
+            const app = existingApps.length > 0 ? existingApps[0] : appMod.initializeApp(config);
+            const auth = authMod.getAuth(app);
+            const db = fsMod.getFirestore(app);
+
+            setFbServices({ app, auth, db, authMod, fsMod });
+
+            const subscribeCollection = (colPath) => {
+              if (unsubSnapshotRef.current) { unsubSnapshotRef.current(); unsubSnapshotRef.current = null; }
+              const col = fsMod.collection(db, ...colPath);
+              collectionRef.current = { col, fsMod };
+
+              unsubSnapshotRef.current = fsMod.onSnapshot(
+                col,
+                (snapshot) => {
+                  const remoteItems = [];
+                  snapshot.forEach((docSnap) => remoteItems.push(docSnap.data()));
+                  if (remoteItems.length > 0) {
+                    isRemoteUpdate.current = true;
+                    setItems(remoteItems);
+                    setTimeout(() => { isRemoteUpdate.current = false; }, 100);
+                  }
+                  setSyncStatus('synced');
+                  setSyncError('');
+                },
+                (err) => {
+                  console.error('Firestore snapshot error:', err);
+                  setSyncStatus('error');
+                  setSyncError(err.message || 'Firestore permission denied. Check Security Rules.');
+                }
+              );
+            };
+
+            if (settings.syncMode === 'room') {
+              const roomId = (settings.syncRoomId || 'family-vault-01').trim();
+              subscribeCollection(['watch_vault_rooms', roomId, 'items']);
+            } else {
+              unsubAuthRef.current = authMod.onAuthStateChanged(auth, (user) => {
+                if (cancelled) return;
+                setCurrentUser(user || null);
+                if (user) {
+                  subscribeCollection(['watch_vault_users', user.uid, 'items']);
+                  pendingAuthOpenRef.current = false;
+                } else {
+                  if (unsubSnapshotRef.current) { unsubSnapshotRef.current(); unsubSnapshotRef.current = null; }
+                  collectionRef.current = null;
+                  setSyncStatus('auth_required');
+                  if (pendingAuthOpenRef.current) {
+                    pendingAuthOpenRef.current = false;
+                    setShowAuthModal(true);
+                  }
+                }
+              });
+            }
+          } catch (err) {
+            if (!cancelled) {
+              setSyncStatus('error');
+              setSyncError(err.message || 'Failed to initialize Firebase.');
+              setFbServices(null);
+            }
+          }
+        };
+
+        initFirebase();
+        return () => { cancelled = true; };
+      }, [settings.cloudEnabled, settings.firebaseConfigRaw, settings.syncMode, settings.syncRoomId]);
 
       // =========================================================================
       // 5. ITEM CRUD & EPISODE / CHAPTER / VOLUME / REWATCH STEPPERS
@@ -620,10 +742,10 @@ service cloud.firestore {
 
               {/* Action Controls: User/Sync Badge + Help Guide + Add + Settings */}
               <div className="flex items-center gap-1.5 sm:gap-2">
-                {/* Multi-User / Cloud Status Pill */}
+                {/* Multi-User / Cloud Status Pill -> Opens Dedicated Auth / Account Modal */}
                 <button
-                  onClick={() => setIsSettingsOpen(true)}
-                  title="Account & Cloud Sync Settings"
+                  onClick={() => setShowAuthModal(true)}
+                  title="Sign In / Account"
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition ${
                     syncStatus === 'synced'
                       ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
@@ -715,7 +837,7 @@ service cloud.firestore {
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-950/40 border border-amber-500/30 text-xs text-amber-200">
                 <span>Multi-User Cloud Sync is enabled. Sign in to load your private user library.</span>
                 <button
-                  onClick={() => setIsSettingsOpen(true)}
+                  onClick={() => setShowAuthModal(true)}
                   className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition"
                 >
                   Sign In / Register
@@ -905,10 +1027,10 @@ service cloud.firestore {
             </button>
 
             <button
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => setShowAuthModal(true)}
               className="flex flex-col items-center gap-1 py-1 px-3 text-[11px] font-medium text-slate-300"
             >
-              <Icon name="settings" className="w-5 h-5" />
+              <Icon name={currentUser ? 'user' : 'users'} className="w-5 h-5" />
               <span>Account</span>
             </button>
           </nav>
@@ -980,11 +1102,33 @@ service cloud.firestore {
               setItems={setItems}
               collectionRef={collectionRef}
               showToast={showToast}
+              onSavedWithCloud={() => {
+                pendingAuthOpenRef.current = true;
+                setIsSettingsOpen(false);
+                if (!currentUser) setShowAuthModal(true);
+              }}
               onOpenHelp={(tab) => {
                 setIsSettingsOpen(false);
                 openHelpAt(tab);
               }}
               onClose={() => setIsSettingsOpen(false)}
+            />
+          )}
+
+          {/* DEDICATED SIGN IN / CREATE ACCOUNT MODAL */}
+          {showAuthModal && (
+            <AuthModal
+              settings={settings}
+              fbServices={fbServices}
+              currentUser={currentUser}
+              syncStatus={syncStatus}
+              syncError={syncError}
+              showToast={showToast}
+              onOpenSettings={() => {
+                setShowAuthModal(false);
+                setIsSettingsOpen(true);
+              }}
+              onClose={() => setShowAuthModal(false)}
             />
           )}
 
@@ -2260,6 +2404,7 @@ service cloud.firestore {
       setItems,
       collectionRef,
       showToast,
+      onSavedWithCloud,
       onOpenHelp,
       onClose,
     }) {
@@ -2472,7 +2617,11 @@ service cloud.firestore {
                   e.preventDefault();
                   setSettings(local);
                   showToast('Settings saved', 'success');
-                  if (!local.cloudEnabled) onClose();
+                  if (local.cloudEnabled && local.syncMode === 'auth' && local.firebaseConfigRaw.trim() && onSavedWithCloud) {
+                    onSavedWithCloud();
+                  } else if (!local.cloudEnabled) {
+                    onClose();
+                  }
                 }}
                 className="space-y-4"
               >
@@ -2611,6 +2760,243 @@ service cloud.firestore {
                   Save & Apply Settings
                 </button>
               </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 11B. DEDICATED SIGN IN / CREATE ACCOUNT MODAL
+    // =========================================================================
+    function AuthModal({ settings, fbServices, currentUser, syncStatus, syncError, showToast, onOpenSettings, onClose }) {
+      const [authMode, setAuthMode] = useState('signin'); // 'signin' | 'signup'
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [authLoading, setAuthLoading] = useState(false);
+      const [authError, setAuthError] = useState('');
+
+      const formatAuthError = (err) => {
+        const code = err?.code || '';
+        if (code === 'auth/unauthorized-domain') {
+          return 'Domain not authorized. Add your domain (e.g. amatpejal.github.io) in Firebase Console → Authentication → Settings → Authorized domains.';
+        }
+        if (code === 'auth/operation-not-allowed') {
+          return 'Sign-in method disabled. Enable Email/Password or Google in Firebase Console → Authentication → Sign-in method.';
+        }
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+          return 'Invalid email or password.';
+        }
+        if (code === 'auth/email-already-in-use') {
+          return 'This email is already registered. Switch to Sign In.';
+        }
+        return err?.message || 'Authentication failed.';
+      };
+
+      const handleEmailAuth = async (e) => {
+        e.preventDefault();
+        if (!fbServices) return;
+        setAuthLoading(true);
+        setAuthError('');
+        try {
+          const { auth, authMod } = fbServices;
+          if (authMode === 'signup') {
+            await authMod.createUserWithEmailAndPassword(auth, email.trim(), password);
+            showToast('Account created & signed in!', 'success');
+          } else {
+            await authMod.signInWithEmailAndPassword(auth, email.trim(), password);
+            showToast('Signed in!', 'success');
+          }
+          setEmail('');
+          setPassword('');
+          onClose();
+        } catch (err) {
+          setAuthError(formatAuthError(err));
+        } finally {
+          setAuthLoading(false);
+        }
+      };
+
+      const handleGoogleSignIn = async () => {
+        if (!fbServices) return;
+        setAuthLoading(true);
+        setAuthError('');
+        try {
+          const { auth, authMod } = fbServices;
+          const provider = new authMod.GoogleAuthProvider();
+          await authMod.signInWithPopup(auth, provider);
+          showToast('Signed in with Google!', 'success');
+          onClose();
+        } catch (err) {
+          setAuthError(formatAuthError(err));
+        } finally {
+          setAuthLoading(false);
+        }
+      };
+
+      const handleSignOut = async () => {
+        if (!fbServices) return;
+        await fbServices.authMod.signOut(fbServices.auth);
+        showToast('Signed out', 'info');
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl animate-fade-up overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <Icon name={currentUser ? 'user' : 'users'} className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    {currentUser ? 'Your Account' : 'Sign In / Create Account'}
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    {syncStatus === 'synced'
+                      ? 'Cloud Synced'
+                      : syncStatus === 'auth_required'
+                      ? 'Sign in to sync your library'
+                      : syncStatus === 'connecting'
+                      ? 'Connecting to Firebase...'
+                      : 'Local Mode'}
+                  </p>
+                </div>
+              </div>
+              <button onClick={onClose} className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {(!settings.cloudEnabled || !settings.firebaseConfigRaw.trim()) ? (
+                <div className="text-center space-y-3 py-2">
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    You are currently in <strong>Local Mode</strong>. Enable Cloud Sync and paste your Firebase config in Settings to sign in and sync across devices.
+                  </p>
+                  <button
+                    onClick={onOpenSettings}
+                    className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                  >
+                    Open Settings to Connect Firebase
+                  </button>
+                </div>
+              ) : currentUser ? (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                    <div className="w-11 h-11 rounded-full bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-200 font-bold text-base">
+                      {(currentUser.email || 'U')[0].toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-white truncate">
+                        {currentUser.displayName || currentUser.email}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">{currentUser.email}</div>
+                      <div className="text-[10px] text-emerald-400 font-mono truncate mt-0.5">
+                        UID: {currentUser.uid}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={onOpenSettings}
+                      className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
+                    >
+                      Settings
+                    </button>
+                    <button
+                      onClick={handleSignOut}
+                      className="flex-1 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Icon name="logOut" className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              ) : syncStatus === 'error' && !fbServices ? (
+                <div className="space-y-3">
+                  <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200">
+                    {syncError || 'Could not initialize Firebase. Please check your config in Settings.'}
+                  </div>
+                  <button
+                    onClick={onOpenSettings}
+                    className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                  >
+                    Edit Firebase Config in Settings
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {(authError || syncError) && (
+                    <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
+                      <Icon name="alert" className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                      <span>{authError || syncError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    disabled={authLoading || !fbServices}
+                    className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-950 text-xs font-bold transition"
+                  >
+                    Continue with Google
+                  </button>
+
+                  <div className="text-center text-[11px] text-slate-500">or with Email & Password</div>
+
+                  <form onSubmit={handleEmailAuth} className="space-y-2.5">
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Email address"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength="6"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password (min 6 characters)"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={authLoading || !fbServices}
+                      className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition"
+                    >
+                      {authLoading
+                        ? 'Please wait...'
+                        : authMode === 'signin'
+                        ? 'Sign In'
+                        : 'Create Account'}
+                    </button>
+                  </form>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
+                        setAuthError('');
+                      }}
+                      className="text-indigo-400 hover:text-indigo-300 font-semibold"
+                    >
+                      {authMode === 'signin' ? 'Need an account? Sign Up' : 'Already have an account? Sign In'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenSettings}
+                      className="text-slate-400 hover:text-slate-200"
+                    >
+                      Settings
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -94,9 +94,12 @@
 
     const STORAGE_KEYS = {
       SETTINGS: "watchvault_settings_v2",
+      LEGACY_ITEMS: "watchvault_items_v2",
       GUEST_ITEMS: "watchvault_items_v2_guest",
       USER_ITEMS: (uid) => `watchvault_items_v2_${uid}`,
     };
+
+    const mergeResolvedKey = (uid) => `watchvault_merge_resolved_${uid}`;
 
     const DEFAULT_SETTINGS = {
       cloudEnabled: true,
@@ -223,7 +226,7 @@ service cloud.firestore {
     const getTodayISO = () => new Date().toISOString().slice(0, 10);
 
     // Safe timestamp normalization to completely prevent localeCompare crashes
-    const toTimestampMs = (val) => {
+    function toTimestampMs(val) {
       if (!val) return 0;
       if (typeof val === "number") return Number.isFinite(val) ? val : 0;
       if (val instanceof Date) return Number.isNaN(val.getTime()) ? 0 : val.getTime();
@@ -238,12 +241,12 @@ service cloud.firestore {
       }
       const parsed = Date.parse(String(val));
       return Number.isNaN(parsed) ? 0 : parsed;
-    };
+    }
 
-    const toISOStringSafe = (val) => {
+    function toIsoSafe(val) {
       const ms = toTimestampMs(val);
       return ms > 0 ? new Date(ms).toISOString() : new Date().toISOString();
-    };
+    }
 
     const parseTags = (raw) => {
       if (Array.isArray(raw)) return raw.map((t) => String(t).trim()).filter(Boolean);
@@ -271,8 +274,8 @@ service cloud.firestore {
         endDate: String(raw?.endDate || ""),
         rewatchCount: Math.max(0, Number(raw?.rewatchCount) || 0),
         history: Array.isArray(raw?.history) ? raw.history : [],
-        createdAt: toISOStringSafe(raw?.createdAt || raw?.updatedAt),
-        updatedAt: toISOStringSafe(raw?.updatedAt),
+        createdAt: toIsoSafe(raw?.createdAt || raw?.updatedAt),
+        updatedAt: toIsoSafe(raw?.updatedAt),
       };
     };
 
@@ -1213,6 +1216,7 @@ service cloud.firestore {
 
       const toastTimer = useRef(null);
       const unsubRef = useRef(null);
+      const quickHandledRef = useRef(false);
 
       const showToast = useCallback((message, type = "info", onUndo = null) => {
         if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -1229,9 +1233,12 @@ service cloud.firestore {
         return () => window.removeEventListener("beforeinstallprompt", handler);
       }, []);
 
-      // Handle PWA App Shortcuts (?quick=1, ?quick=ongoing, ?quick=add)
+      // Handle PWA App Shortcuts (?quick=1, ?quick=ongoing, ?quick=add) after auth resolves
       useEffect(() => {
+        if (quickHandledRef.current) return;
+        if (settings.cloudEnabled && syncStatus === "connecting") return;
         const q = new URLSearchParams(window.location.search).get("quick");
+        quickHandledRef.current = true;
         if (q === "1") {
           setShowQuick(true);
         } else if (q === "ongoing") {
@@ -1241,7 +1248,7 @@ service cloud.firestore {
           setShowAdd(true);
         }
         if (q) window.history.replaceState({}, "", window.location.pathname + window.location.hash);
-      }, []);
+      }, [settings.cloudEnabled, syncStatus]);
 
       useEffect(() => {
         const onHash = () => setSharedData(window.location.hash.startsWith("#share=") ? decodeSharePayload(window.location.hash.slice(7)) : null);
@@ -1275,13 +1282,22 @@ service cloud.firestore {
               setSyncStatus("connecting");
               let first = true;
               unsubRef.current = fsMod.onSnapshot(fsMod.collection(db, "watch_vault_users", user.uid, "items"), (snap) => {
-                const cloud = snap.docs.map((d) => normalizeItem({ id: d.id, ...d.data() }));
+                const cloud = snap.docs.map((d) => {
+                  const raw = d.data() || {};
+                  return normalizeItem({ id: d.id, ...raw, updatedAt: toIsoSafe(raw.updatedAt) });
+                });
                 if (first) {
                   first = false;
+                  const alreadyResolved = localStorage.getItem(mergeResolvedKey(user.uid)) === "1";
                   const localGuest = (readLocalItems(STORAGE_KEYS.GUEST_ITEMS) || []).filter((i) => !i.id.startsWith("sample-"));
-                  if (localGuest.length > 0) setMergePrompt({ localItems: localGuest, cloudItems: cloud });
-                  else setItems(cloud);
-                } else setItems(cloud);
+                  if (!alreadyResolved && localGuest.length > 0 && cloud.length > 0) {
+                    setMergePrompt({ uid: user.uid, localItems: localGuest, cloudItems: cloud });
+                  } else {
+                    setItems(cloud);
+                  }
+                } else {
+                  setItems(cloud);
+                }
                 setSyncStatus("synced"); setSyncError("");
               }, (e) => { setSyncStatus("error"); setSyncError(e.message); });
             });
@@ -1297,6 +1313,41 @@ service cloud.firestore {
         const b = fbServices.fsMod.writeBatch(fbServices.db);
         list.forEach((it) => b.set(fbServices.fsMod.doc(fbServices.db, "watch_vault_users", currentUser.uid, "items", it.id), it));
         await b.commit();
+      };
+
+      const handleMergeChoice = async (choice) => {
+        if (!mergePrompt) return;
+        const { uid, localItems, cloudItems } = mergePrompt;
+        try {
+          localStorage.setItem(mergeResolvedKey(uid), "1");
+          localStorage.removeItem(STORAGE_KEYS.GUEST_ITEMS);
+          localStorage.removeItem(STORAGE_KEYS.LEGACY_ITEMS);
+        } catch (e) {}
+
+        if (choice === "cloud") {
+          writeLocalItems(STORAGE_KEYS.USER_ITEMS(uid), cloudItems);
+          setItems(cloudItems);
+          showToast("Kept cloud library", "success");
+        } else if (choice === "local") {
+          writeLocalItems(STORAGE_KEYS.USER_ITEMS(uid), localItems);
+          setItems(localItems);
+          await batchPush(localItems);
+          showToast("Replaced cloud with local library", "success");
+        } else if (choice === "merge") {
+          const byId = new Map();
+          for (const item of [...cloudItems, ...localItems]) {
+            const prev = byId.get(item.id);
+            if (!prev || toTimestampMs(item.updatedAt) >= toTimestampMs(prev.updatedAt)) {
+              byId.set(item.id, item);
+            }
+          }
+          const merged = Array.from(byId.values());
+          writeLocalItems(STORAGE_KEYS.USER_ITEMS(uid), merged);
+          setItems(merged);
+          await batchPush(merged);
+          showToast(`Merged ${merged.length} items into cloud`, "success");
+        }
+        setMergePrompt(null);
       };
 
       const handleAdd = async (raw) => {
@@ -1419,15 +1470,9 @@ service cloud.firestore {
             <MergeModal
               localCount={mergePrompt.localItems.length}
               cloudCount={mergePrompt.cloudItems.length}
-              onMerge={async () => {
-                const map = new Map();
-                mergePrompt.cloudItems.forEach((i) => map.set(i.id, i));
-                mergePrompt.localItems.forEach((i) => map.set(i.id, i));
-                const merged = Array.from(map.values());
-                setItems(merged); await batchPush(merged); setMergePrompt(null);
-              }}
-              onKeepCloud={() => { setItems(mergePrompt.cloudItems); setMergePrompt(null); }}
-              onKeepLocal={async () => { setItems(mergePrompt.localItems); await batchPush(mergePrompt.localItems); setMergePrompt(null); }}
+              onMerge={() => handleMergeChoice("merge")}
+              onKeepCloud={() => handleMergeChoice("cloud")}
+              onKeepLocal={() => handleMergeChoice("local")}
             />
           )}
           {showQuick && <QuickPlusOneModal items={items} onStep={handleStep} onClose={() => setShowQuick(false)} />}

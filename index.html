@@ -239,6 +239,29 @@ service cloud.firestore {
 
     const getTodayISO = () => new Date().toISOString().slice(0, 10);
 
+    // Normalize Firestore Timestamps, Date objects, epoch numbers, or ISO strings into epoch ms
+    const toTimestampMs = (val) => {
+      if (!val) return 0;
+      if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+      if (val instanceof Date) return Number.isNaN(val.getTime()) ? 0 : val.getTime();
+      if (typeof val === "object") {
+        if (typeof val.toMillis === "function") {
+          const ms = val.toMillis();
+          return Number.isFinite(ms) ? ms : 0;
+        }
+        if (typeof val.seconds === "number") {
+          return val.seconds * 1000 + Math.floor((Number(val.nanoseconds) || 0) / 1e6);
+        }
+      }
+      const parsed = Date.parse(String(val));
+      return Number.isNaN(parsed) ? 0 : parsed;
+    };
+
+    const toISOStringSafe = (val) => {
+      const ms = toTimestampMs(val);
+      return ms > 0 ? new Date(ms).toISOString() : new Date().toISOString();
+    };
+
     const parseTags = (raw) => {
       if (Array.isArray(raw)) return raw.map((t) => String(t).trim()).filter(Boolean);
       return String(raw || "").split(",").map((t) => t.trim()).filter(Boolean);
@@ -265,7 +288,7 @@ service cloud.firestore {
         endDate: String(raw?.endDate || ""),
         rewatchCount: Math.max(0, Number(raw?.rewatchCount) || 0),
         history: Array.isArray(raw?.history) ? raw.history : [],
-        updatedAt: raw?.updatedAt || new Date().toISOString(),
+        updatedAt: toISOStringSafe(raw?.updatedAt),
       };
     };
 
@@ -351,15 +374,31 @@ service cloud.firestore {
       }
       render() {
         if (this.state.hasError) {
+          const clearCacheAndReload = () => {
+            try {
+              const keysToRemove = [];
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith("watchvault_")) keysToRemove.push(k);
+              }
+              keysToRemove.forEach((k) => localStorage.removeItem(k));
+            } catch (e) {}
+            window.location.reload();
+          };
           return (
             <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-6">
               <div className="max-w-md w-full bg-zinc-900 border border-rose-500/40 rounded-3xl p-6 space-y-4 shadow-2xl text-center">
                 <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-xl font-bold">!</div>
                 <h2 className="text-lg font-bold text-white">WatchVault encountered an error</h2>
                 <p className="text-xs text-zinc-400 font-mono bg-zinc-950 p-3 rounded-xl border border-zinc-800 break-words">{this.state.errorMessage}</p>
-                <button onClick={() => window.location.reload()} className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">
-                  Reload App
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={() => window.location.reload()} className="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">
+                    Reload App
+                  </button>
+                  <button onClick={clearCacheAndReload} className="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-rose-300 text-sm font-semibold transition">
+                    Clear Local Cache
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -1304,7 +1343,7 @@ service cloud.firestore {
         .filter((i) => filterStatus === "all" || i.status === filterStatus)
         .filter((i) => !filterTag || i.tags.includes(filterTag))
         .filter((i) => !search.trim() || i.title.toLowerCase().includes(search.toLowerCase()) || i.platform.toLowerCase().includes(search.toLowerCase()))
-        .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")),
+        .sort((a, b) => toTimestampMs(b.updatedAt) - toTimestampMs(a.updatedAt)),
       [items, filterType, filterStatus, filterTag, search]);
 
       if (sharedData) return <SharedLibraryView data={sharedData} onReturn={() => { window.location.hash = ""; setSharedData(null); }} />;

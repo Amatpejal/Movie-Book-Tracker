@@ -1,0 +1,60 @@
+{
+  "name": "WatchVault — Movie, Series & Book Tracker",
+  "short_name": "WatchVault",
+  "description": "Track movies, TV series, anime, and novels with instant cloud sync and Quick +1 progress.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4221/4221419.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick +1 Episode",
+      "short_name": "Quick +1",
+      "description": "Open the compact +1 mini-tracker for ongoing titles",
+      "url": "./?quick=1",
+      "icons": [
+        {
+          "src": "https://cdn-icons-png.flaticon.com/512/4221/4221419.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ongoing Series",
+      "short_name": "Ongoing",
+      "description": "Jump straight to your active watching and reading list",
+      "url": "./?quick=ongoing",
+      "icons": [
+        {
+          "src": "https://cdn-icons-png.flaticon.com/512/4221/4221419.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Add Title",
+      "short_name": "Add Title",
+      "description": "Quickly log a new movie, series, anime, or book",
+      "url": "./?quick=add",
+      "icons": [
+        {
+          "src": "https://cdn-icons-png.flaticon.com/512/4221/4221419.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

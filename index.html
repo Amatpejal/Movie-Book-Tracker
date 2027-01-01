@@ -10,6 +10,10 @@
   <meta name="description" content="WatchVault — Multi-User Movie, TV Series, Anime & Novel Tracker PWA" />
   <title>WatchVault — Multi-User Media & Novel Tracker</title>
 
+  <!-- Static PWA Manifest & App Icons (Place manifest.webmanifest next to index.html for Android WebAPK shortcuts) -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/4221/4221419.png" />
+
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,57 +37,8 @@
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  <!-- Dynamic Inline PWA Web App Manifest with App Shortcuts via Blob URL -->
+  <!-- Minimal Service Worker Registration for PWA Installability -->
   <script>
-    (function setupPWAManifest() {
-      try {
-        const iconSvg = "data:image/svg+xml;utf8," + encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><path d="M180 148l188 108-188 108V148z" fill="#ffffff"/></svg>`
-        );
-        const quickIconSvg = "data:image/svg+xml;utf8," + encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#10b981"/><text x="48" y="61" fill="#ffffff" font-family="sans-serif" font-size="36" font-weight="800" text-anchor="middle">+1</text></svg>`
-        );
-        const manifest = {
-          name: "WatchVault",
-          short_name: "WatchVault",
-          description: "Track Movies, TV Series, Anime & Novels across devices",
-          start_url: "./",
-          display: "standalone",
-          background_color: "#09090b",
-          theme_color: "#09090b",
-          icons: [{ src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }],
-          shortcuts: [
-            {
-              name: "Quick +1 Episode",
-              short_name: "Quick +1",
-              description: "Open compact mini-tracker for ongoing titles",
-              url: "./?quick=1",
-              icons: [{ src: quickIconSvg, sizes: "96x96", type: "image/svg+xml" }]
-            },
-            {
-              name: "Ongoing Series",
-              short_name: "Ongoing",
-              description: "Open ongoing Watching / Reading tracker",
-              url: "./?quick=ongoing",
-              icons: [{ src: quickIconSvg, sizes: "96x96", type: "image/svg+xml" }]
-            },
-            {
-              name: "Add Title",
-              short_name: "Add Title",
-              description: "Open the Add New Title modal immediately",
-              url: "./?quick=add",
-              icons: [{ src: iconSvg, sizes: "96x96", type: "image/svg+xml" }]
-            }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-        const link = document.createElement("link");
-        link.rel = "manifest";
-        link.href = URL.createObjectURL(blob);
-        document.head.appendChild(link);
-      } catch (e) {}
-    })();
-
     if ("serviceWorker" in navigator) {
       try {
         const swCode = `
@@ -119,7 +74,7 @@
     .animate-fade-up { animation: fadeUp 0.2s ease-out forwards; }
   </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-indigo-500 selection:text-white">
+<body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-violet-500 selection:text-white">
   <div id="root"></div>
 
   <script type="text/babel">
@@ -160,8 +115,10 @@
 
     const STATUS_OPTIONS = [
       { id: "watching", label: "Watching / Reading", shortLabel: "Watching" },
+      { id: "ongoing", label: "Ongoing", shortLabel: "Ongoing" },
       { id: "completed", label: "Completed", shortLabel: "Completed" },
       { id: "planned", label: "Plan to Watch / Read", shortLabel: "Planned" },
+      { id: "onhold", label: "On Hold", shortLabel: "On Hold" },
       { id: "dropped", label: "Dropped", shortLabel: "Dropped" },
     ];
 
@@ -175,6 +132,29 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
   }
+}`;
+
+    const SAMPLE_MANIFEST_JSON = `{
+  "name": "WatchVault",
+  "short_name": "WatchVault",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4221/4221419.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Quick +1 Episode", "short_name": "Quick +1", "url": "./?quick=1" },
+    { "name": "Ongoing Series", "short_name": "Ongoing", "url": "./?quick=ongoing" },
+    { "name": "Add Title", "short_name": "Add Title", "url": "./?quick=add" }
+  ]
 }`;
 
     const SAMPLE_ITEMS = [
@@ -191,10 +171,11 @@ service cloud.firestore {
         tags: ["C-Drama", "Favorites"],
         posterUrl: "",
         notes: "Strong cinematography and pacing.",
-        startDate: "2026-02-10",
+        startDate: "2026-11-10",
         endDate: "",
         rewatchCount: 0,
         history: [],
+        createdAt: new Date(Date.now() - 86400000 * 10).toISOString(),
         updatedAt: new Date().toISOString(),
       },
       {
@@ -210,17 +191,18 @@ service cloud.firestore {
         tags: ["Classic", "Weekend"],
         posterUrl: "",
         notes: "Watched with family — great ending.",
-        startDate: "2026-01-18",
-        endDate: "2026-01-18",
+        startDate: "2026-12-18",
+        endDate: "2026-12-18",
         rewatchCount: 1,
         history: [{ completedAt: "2025-11-02" }],
+        createdAt: new Date(Date.now() - 86400000 * 14).toISOString(),
         updatedAt: new Date(Date.now() - 86400000).toISOString(),
       },
       {
         id: "sample-3",
         title: "Frieren: Beyond Journey's End",
         type: "anime",
-        status: "watching",
+        status: "ongoing",
         current: 18,
         total: 28,
         unit: "Ep",
@@ -229,17 +211,18 @@ service cloud.firestore {
         tags: ["Fantasy", "Favorites"],
         posterUrl: "",
         notes: "Beautiful soundtrack and storytelling.",
-        startDate: "2026-03-01",
+        startDate: "2026-12-01",
         endDate: "",
         rewatchCount: 0,
         history: [],
+        createdAt: new Date(Date.now() - 86400000 * 20).toISOString(),
         updatedAt: new Date(Date.now() - 172800000).toISOString(),
       }
     ];
 
     const getTodayISO = () => new Date().toISOString().slice(0, 10);
 
-    // Normalize Firestore Timestamps, Date objects, epoch numbers, or ISO strings into epoch ms
+    // Safe timestamp normalization to completely prevent localeCompare crashes
     const toTimestampMs = (val) => {
       if (!val) return 0;
       if (typeof val === "number") return Number.isFinite(val) ? val : 0;
@@ -269,7 +252,7 @@ service cloud.firestore {
 
     const normalizeItem = (raw) => {
       const type = ["tv", "movie", "anime", "novel"].includes(raw?.type) ? raw.type : "tv";
-      const status = ["watching", "completed", "planned", "dropped"].includes(raw?.status) ? raw.status : "planned";
+      const status = ["watching", "ongoing", "completed", "planned", "onhold", "dropped"].includes(raw?.status) ? raw.status : "planned";
       const defaultUnit = type === "movie" ? "Movie" : type === "novel" ? "Ch" : "Ep";
       return {
         id: String(raw?.id || ("wv-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
@@ -288,6 +271,7 @@ service cloud.firestore {
         endDate: String(raw?.endDate || ""),
         rewatchCount: Math.max(0, Number(raw?.rewatchCount) || 0),
         history: Array.isArray(raw?.history) ? raw.history : [],
+        createdAt: toISOStringSafe(raw?.createdAt || raw?.updatedAt),
         updatedAt: toISOStringSafe(raw?.updatedAt),
       };
     };
@@ -392,7 +376,7 @@ service cloud.firestore {
                 <h2 className="text-lg font-bold text-white">WatchVault encountered an error</h2>
                 <p className="text-xs text-zinc-400 font-mono bg-zinc-950 p-3 rounded-xl border border-zinc-800 break-words">{this.state.errorMessage}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => window.location.reload()} className="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">
+                  <button onClick={() => window.location.reload()} className="py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition">
                     Reload App
                   </button>
                   <button onClick={clearCacheAndReload} className="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-rose-300 text-sm font-semibold transition">
@@ -461,11 +445,14 @@ service cloud.firestore {
         novel: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
       };
       const statusColors = {
-        watching: "bg-indigo-500/20 text-indigo-300",
+        watching: "bg-violet-500/20 text-violet-300",
+        ongoing: "bg-sky-500/20 text-sky-300",
         completed: "bg-emerald-500/20 text-emerald-300",
         planned: "bg-zinc-800 text-zinc-300",
+        onhold: "bg-amber-500/20 text-amber-300",
         dropped: "bg-rose-500/20 text-rose-300",
       };
+      const statusLabel = STATUS_OPTIONS.find((s) => s.id === item.status)?.shortLabel || item.status;
 
       return (
         <div className="bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-2xl p-3 flex gap-3 transition shadow-sm">
@@ -491,8 +478,8 @@ service cloud.firestore {
                 <span className={`px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase ${typeColors[item.type] || typeColors.tv}`}>
                   {item.type}
                 </span>
-                <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold capitalize ${statusColors[item.status] || statusColors.planned}`}>
-                  {item.status}
+                <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold ${statusColors[item.status] || statusColors.planned}`}>
+                  {statusLabel}
                 </span>
                 {item.platform && (
                   <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[9px] font-medium">
@@ -500,7 +487,7 @@ service cloud.firestore {
                   </span>
                 )}
                 {item.rewatchCount > 0 && (
-                  <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[9px] font-bold">
+                  <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 text-[9px] font-bold">
                     <Icon name="repeat" className="w-2.5 h-2.5" />×{item.rewatchCount}
                   </span>
                 )}
@@ -536,7 +523,7 @@ service cloud.firestore {
                     {item.total > 0 && <span>{pct}%</span>}
                   </div>
                   <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
-                    <div className={`h-full rounded-full transition-all duration-300 ${item.status === "completed" ? "bg-emerald-500" : "bg-indigo-500"}`} style={{ width: `${item.total > 0 ? pct : 0}%` }} />
+                    <div className={`h-full rounded-full transition-all duration-300 ${item.status === "completed" ? "bg-emerald-500" : "bg-violet-500"}`} style={{ width: `${item.total > 0 ? pct : 0}%` }} />
                   </div>
                 </div>
               )}
@@ -581,8 +568,8 @@ service cloud.firestore {
     // 5. QUICK +1 MINI-TRACKER MODAL
     // =========================================================================
     function QuickPlusOneModal({ items, onStep, onClose }) {
-      const watching = useMemo(() => items.filter((i) => i.status === "watching"), [items]);
-      const displayItems = useMemo(() => watching.length > 0 ? watching : items.filter((i) => i.status !== "completed" && i.status !== "dropped"), [watching, items]);
+      const active = useMemo(() => items.filter((i) => i.status === "watching" || i.status === "ongoing"), [items]);
+      const displayItems = useMemo(() => active.length > 0 ? active : items.filter((i) => i.status !== "completed" && i.status !== "dropped"), [active, items]);
 
       return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -594,14 +581,14 @@ service cloud.firestore {
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-white leading-none">Quick +1 Mini-Tracker</h2>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">{watching.length > 0 ? `${watching.length} currently watching / reading` : "Incomplete titles"}</p>
+                  <p className="text-[11px] text-zinc-400 mt-0.5">{active.length > 0 ? `${active.length} active / ongoing titles` : "Incomplete titles"}</p>
                 </div>
               </div>
               <button type="button" onClick={onClose} className="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300"><Icon name="x" className="w-4 h-4" /></button>
             </div>
             <div className="p-4 overflow-y-auto space-y-2.5 flex-1">
               {displayItems.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400">No active titles yet. Add a series or set one to Watching!</div>
+                <div className="p-8 text-center rounded-2xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400">No active titles yet. Add a series or set one to Watching / Ongoing!</div>
               ) : (
                 displayItems.map((item) => {
                   const isMovie = item.type === "movie";
@@ -645,14 +632,14 @@ service cloud.firestore {
     function MergeModal({ localCount, cloudCount, onMerge, onKeepCloud, onKeepLocal }) {
       return (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-zinc-900 border border-indigo-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-fade-up">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center"><Icon name="layers" className="w-6 h-6" /></div>
+          <div className="bg-zinc-900 border border-violet-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-fade-up">
+            <div className="w-11 h-11 rounded-2xl bg-violet-500/20 text-violet-400 flex items-center justify-center"><Icon name="layers" className="w-6 h-6" /></div>
             <div>
               <h2 className="text-base font-bold text-white">Existing Local Items Found</h2>
               <p className="text-xs text-zinc-400 mt-1">This device has <strong className="text-white">{localCount}</strong> local item(s) and your cloud account has <strong className="text-emerald-400">{cloudCount}</strong> item(s). Choose how to sync:</p>
             </div>
             <div className="space-y-2">
-              <button onClick={onMerge} className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Merge Local into Cloud</button>
+              <button onClick={onMerge} className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">Merge Local into Cloud</button>
               <button onClick={onKeepCloud} className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold">Keep Cloud Only</button>
               <button onClick={onKeepLocal} className="w-full py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-semibold">Keep Local (Overwrite Cloud)</button>
             </div>
@@ -723,9 +710,9 @@ service cloud.firestore {
                 <form onSubmit={handleEmail} className="space-y-2.5">
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
                   <input type="password" required minLength="6" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
-                  <button type="submit" disabled={loading || !fbServices} className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">{mode === "signin" ? "Sign In" : "Create Account"}</button>
+                  <button type="submit" disabled={loading || !fbServices} className="w-full py-2.5 rounded-xl bg-violet-600 text-white text-xs font-bold">{mode === "signin" ? "Sign In" : "Create Account"}</button>
                 </form>
-                <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="w-full text-center text-[11px] text-indigo-400 font-semibold">
+                <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="w-full text-center text-[11px] text-violet-400 font-semibold">
                   {mode === "signin" ? "Need an account? Sign Up" : "Already have an account? Sign In"}
                 </button>
               </div>
@@ -787,7 +774,7 @@ service cloud.firestore {
             </div>
             <div className="px-5 py-3 flex gap-1.5 overflow-x-auto no-scrollbar border-b border-zinc-800">
               {[{ id: "manual", label: "Manual" }, { id: "anime", label: "AniList Anime" }, { id: "novel", label: "Open Library" }, { id: "tmdb", label: "TMDB" }].map((t) => (
-                <button key={t.id} onClick={() => { setTab(t.id); setResults([]); setErr(""); }} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${tab === t.id ? "bg-indigo-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>{t.label}</button>
+                <button key={t.id} onClick={() => { setTab(t.id); setResults([]); setErr(""); }} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${tab === t.id ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>{t.label}</button>
               ))}
             </div>
             <div className="p-5 overflow-y-auto space-y-3 flex-1">
@@ -823,13 +810,13 @@ service cloud.firestore {
                     <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className="px-2.5 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
                   </div>
                   <textarea rows="2" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes..." className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Add to WatchVault</button>
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">Add to WatchVault</button>
                 </form>
               ) : (
                 <>
                   <form onSubmit={handleSearch} className="flex gap-2">
                     <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search..." className="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
-                    <button type="submit" disabled={loading} className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">{loading ? "..." : "Search"}</button>
+                    <button type="submit" disabled={loading} className="px-4 py-2.5 rounded-xl bg-violet-600 text-white text-xs font-bold">{loading ? "..." : "Search"}</button>
                   </form>
                   {err && <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200">{err}</div>}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -838,7 +825,7 @@ service cloud.firestore {
                         <img src={r.posterUrl || getFallbackPoster(r.title, r.type)} className="w-12 h-16 rounded-lg object-cover bg-zinc-800 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <h4 className="text-xs font-bold text-white truncate">{r.title}</h4>
-                          <button type="button" onClick={() => { onAdd({ ...r, status: "planned", current: 0, platform: "Other", rating: "", tags: [], notes: "", startDate: "", endDate: "" }); onClose(); }} className="mt-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">+ Add</button>
+                          <button type="button" onClick={() => { onAdd({ ...r, status: "planned", current: 0, platform: "Other", rating: "", tags: [], notes: "", startDate: "", endDate: "" }); onClose(); }} className="mt-1.5 px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[10px] font-bold">+ Add</button>
                         </div>
                       </div>
                     ))}
@@ -892,12 +879,12 @@ service cloud.firestore {
                 <input type="date" value={form.endDate || ""} onChange={(e) => setForm({ ...form, endDate: e.target.value })} className="px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
               </div>
               <textarea rows="2" value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes" className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white" />
-              <button type="button" onClick={handleLogRewatch} className="w-full py-2 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <button type="button" onClick={handleLogRewatch} className="w-full py-2 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 text-xs font-semibold flex items-center justify-center gap-1.5">
                 <Icon name="repeat" className="w-3.5 h-3.5" /> Archive Run & Start Rewatch/Reread (×{form.rewatchCount})
               </button>
               <div className="flex gap-2 pt-1">
                 <button type="button" onClick={() => onDelete(form)} className="px-3.5 py-2.5 rounded-xl bg-rose-950/60 border border-rose-500/30 text-rose-300 text-xs font-semibold">Delete</button>
-                <button type="submit" className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Save Changes</button>
+                <button type="submit" className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold">Save Changes</button>
               </div>
             </form>
           </div>
@@ -910,7 +897,7 @@ service cloud.firestore {
     // =========================================================================
     function StatsModal({ items, currentUser, showToast, onClose }) {
       const [tab, setTab] = useState("stats");
-      const [year, setYear] = useState("2026");
+      const [year, setYear] = useState("2027");
       const [listType, setListType] = useState("top10");
       const [ratio, setRatio] = useState("3:4");
       const [shareLink, setShareLink] = useState("");
@@ -941,7 +928,7 @@ service cloud.firestore {
         const inYear = (i) => year === "all" || (i.endDate || "").startsWith(year);
         if (listType === "top10") return [...items].filter((i) => i.rating !== "").sort((a, b) => Number(b.rating) - Number(a.rating)).slice(0, 10);
         if (listType === "completed") return items.filter((i) => i.status === "completed" && inYear(i)).slice(0, 10);
-        if (listType === "watching") return items.filter((i) => i.status === "watching").slice(0, 10);
+        if (listType === "watching") return items.filter((i) => i.status === "watching" || i.status === "ongoing").slice(0, 10);
         return items.filter((i) => i.tags.some((t) => t.toLowerCase().includes("fav")) || Number(i.rating) >= 9).slice(0, 10);
       }, [items, listType, year]);
 
@@ -954,7 +941,7 @@ service cloud.firestore {
         const W = 1080, H = ratio === "3:4" ? 1440 : 1080;
         c.width = W; c.height = H;
         const grad = ctx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, "#09090b"); grad.addColorStop(1, "#1e1b4b");
+        grad.addColorStop(0, "#09090b"); grad.addColorStop(1, "#2e1065");
         ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#ffffff"; ctx.font = "800 54px Inter,sans-serif"; ctx.fillText("WatchVault", 64, 100);
         ctx.fillStyle = "#34d399"; ctx.font = "700 42px Inter,sans-serif"; ctx.fillText(titleLabel, 64, 170);
@@ -976,11 +963,11 @@ service cloud.firestore {
             </div>
             <div className="px-5 py-3 flex gap-2 border-b border-zinc-800">
               <button onClick={() => setTab("stats")} className={`flex-1 py-2 rounded-xl text-xs font-bold ${tab === "stats" ? "bg-amber-500 text-zinc-950" : "bg-zinc-800 text-zinc-300"}`}>Yearly Stats</button>
-              <button onClick={() => setTab("share")} className={`flex-1 py-2 rounded-xl text-xs font-bold ${tab === "share" ? "bg-indigo-600 text-white" : "bg-zinc-800 text-zinc-300"}`}>PNG Card & Share Link</button>
+              <button onClick={() => setTab("share")} className={`flex-1 py-2 rounded-xl text-xs font-bold ${tab === "share" ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-300"}`}>PNG Card & Share Link</button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
               <div className="flex gap-1.5">
-                {["2026", "2025", "all"].map((y) => (
+                {["2027", "2026", "2025", "all"].map((y) => (
                   <button key={y} onClick={() => setYear(y)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${year === y ? "bg-amber-500 text-zinc-950" : "bg-zinc-800 text-zinc-300"}`}>{y === "all" ? "All Time" : y}</button>
                 ))}
               </div>
@@ -990,15 +977,21 @@ service cloud.firestore {
                     <div className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800"><div className="text-[10px] text-zinc-400">Total</div><div className="text-2xl font-extrabold text-white">{items.length}</div></div>
                     <div className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800"><div className="text-[10px] text-zinc-400">Completed</div><div className="text-2xl font-extrabold text-emerald-400">{analytics.completed}</div></div>
                     <div className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800"><div className="text-[10px] text-zinc-400">Avg Rating</div><div className="text-2xl font-extrabold text-amber-400">{analytics.avg}</div></div>
-                    <div className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800"><div className="text-[10px] text-zinc-400">Eps/Chs</div><div className="text-2xl font-extrabold text-indigo-400">{analytics.totalUnits}</div></div>
+                    <div className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800"><div className="text-[10px] text-zinc-400">Eps/Chs</div><div className="text-2xl font-extrabold text-violet-400">{analytics.totalUnits}</div></div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800 grid grid-cols-4 gap-2 text-center">
+                    <div><div className="text-[10px] text-sky-400 font-bold">TV</div><div className="text-sm font-extrabold text-white">{analytics.byType.tv}</div></div>
+                    <div><div className="text-[10px] text-amber-400 font-bold">Movies</div><div className="text-sm font-extrabold text-white">{analytics.byType.movie}</div></div>
+                    <div><div className="text-[10px] text-violet-400 font-bold">Anime</div><div className="text-sm font-extrabold text-white">{analytics.byType.anime}</div></div>
+                    <div><div className="text-[10px] text-emerald-400 font-bold">Novels</div><div className="text-sm font-extrabold text-white">{analytics.byType.novel}</div></div>
                   </div>
                   <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
                     <div className="h-28 flex items-end justify-between gap-1.5">
                       {analytics.monthly.map((c, i) => (
                         <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
-                          <span className="text-[9px] text-indigo-300 font-bold">{c > 0 ? c : ""}</span>
+                          <span className="text-[9px] text-violet-300 font-bold">{c > 0 ? c : ""}</span>
                           <div className="w-full flex-1 flex items-end">
-                            <div className={`w-full rounded-t ${c > 0 ? "bg-indigo-500" : "bg-zinc-800"}`} style={{ height: `${c === 0 ? 6 : Math.max(15, (c / analytics.maxM) * 100)}%` }} />
+                            <div className={`w-full rounded-t ${c > 0 ? "bg-violet-500" : "bg-zinc-800"}`} style={{ height: `${c === 0 ? 6 : Math.max(15, (c / analytics.maxM) * 100)}%` }} />
                           </div>
                           <span className="text-[9px] text-zinc-500">{MONTHS_SHORT[i]}</span>
                         </div>
@@ -1010,11 +1003,11 @@ service cloud.firestore {
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-2">
                     <select value={listType} onChange={(e) => { setListType(e.target.value); setShareLink(""); }} className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white">
-                      <option value="top10">Top 10</option><option value="completed">Completed</option><option value="watching">Watching</option><option value="favorites">Favorites</option>
+                      <option value="top10">Top 10</option><option value="completed">Completed</option><option value="watching">Currently Watching</option><option value="favorites">All Favorites</option>
                     </select>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <button onClick={() => setRatio("3:4")} className={`rounded-xl text-xs font-semibold border ${ratio === "3:4" ? "bg-indigo-600/30 border-indigo-500 text-white" : "bg-zinc-950 border-zinc-800 text-zinc-400"}`}>3:4</button>
-                      <button onClick={() => setRatio("1:1")} className={`rounded-xl text-xs font-semibold border ${ratio === "1:1" ? "bg-indigo-600/30 border-indigo-500 text-white" : "bg-zinc-950 border-zinc-800 text-zinc-400"}`}>1:1</button>
+                      <button onClick={() => setRatio("3:4")} className={`rounded-xl text-xs font-semibold border ${ratio === "3:4" ? "bg-violet-600/30 border-violet-500 text-white" : "bg-zinc-950 border-zinc-800 text-zinc-400"}`}>3:4</button>
+                      <button onClick={() => setRatio("1:1")} className={`rounded-xl text-xs font-semibold border ${ratio === "1:1" ? "bg-violet-600/30 border-violet-500 text-white" : "bg-zinc-950 border-zinc-800 text-zinc-400"}`}>1:1</button>
                     </div>
                   </div>
                   <div className="flex flex-col items-center gap-2.5 p-3 rounded-2xl bg-zinc-950 border border-zinc-800">
@@ -1049,7 +1042,7 @@ service cloud.firestore {
                 <h1 className="text-base font-extrabold text-white">{data?.title || "Shared WatchVault"}</h1>
                 <p className="text-[11px] text-zinc-400">Read-Only • Shared by @{data?.owner || "User"}</p>
               </div>
-              <button onClick={onReturn} className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Return to My WatchVault</button>
+              <button onClick={onReturn} className="px-3.5 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold">Return to My WatchVault</button>
             </div>
           </header>
           <main className="max-w-5xl mx-auto px-4 pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1057,7 +1050,7 @@ service cloud.firestore {
               <div key={i} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 flex gap-3">
                 <img src={it.posterUrl || getFallbackPoster(it.title, it.type)} className="w-16 h-24 rounded-xl object-cover bg-zinc-800 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-bold uppercase text-indigo-300">{it.type}{it.rating !== "" ? ` • ★ ${it.rating}` : ""}</div>
+                  <div className="text-[10px] font-bold uppercase text-violet-300">{it.type}{it.rating !== "" ? ` • ★ ${it.rating}` : ""}</div>
                   <h3 className="text-sm font-bold text-white truncate mt-0.5">{it.title}</h3>
                   <p className="text-[11px] text-zinc-400 mt-1">{it.type === "movie" ? it.status : `${it.unit} ${it.current}/${it.total || "?"}`}</p>
                 </div>
@@ -1104,7 +1097,9 @@ service cloud.firestore {
               {installPrompt ? (
                 <button type="button" onClick={onInstall} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"><Icon name="smartphone" className="w-4 h-4" /> Install WatchVault App</button>
               ) : (
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-400">iOS tip: Tap Share → <strong>Add to Home Screen</strong> to install as an app.</div>
+                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-400">
+                  Android tip: Save <code className="text-emerald-300">manifest.webmanifest</code> next to <code className="text-emerald-300">index.html</code> for native long-press shortcuts. iOS: Tap Share → <strong>Add to Home Screen</strong>.
+                </div>
               )}
               <div className="space-y-1">
                 <label className="text-xs font-bold text-sky-400">TMDB v3 API Key (Optional)</label>
@@ -1138,7 +1133,7 @@ service cloud.firestore {
                   </div>
                 )}
               </div>
-              <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save Settings</button>
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-violet-600 text-white text-xs font-bold">Save Settings</button>
             </form>
           </div>
         </div>
@@ -1159,7 +1154,7 @@ service cloud.firestore {
             </div>
             <div className="px-5 py-2.5 flex gap-1.5 overflow-x-auto no-scrollbar border-b border-zinc-800">
               {[{ id: "quick", label: "Quick Start" }, { id: "sync", label: "Sync & Security" }, { id: "shortcuts", label: "Shortcuts & Install" }, { id: "backup", label: "Backups & Sharing" }].map((t) => (
-                <button key={t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${tab === t.id ? "bg-indigo-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>{t.label}</button>
+                <button key={t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${tab === t.id ? "bg-violet-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>{t.label}</button>
               ))}
             </div>
             <div className="p-5 overflow-y-auto text-xs text-zinc-300 space-y-3">
@@ -1171,7 +1166,13 @@ service cloud.firestore {
                   <button onClick={() => { copyToClipboard(USER_ISOLATED_RULES); showToast("Copied rules!", "success"); }} className="px-3 py-1.5 rounded-lg bg-zinc-800 text-emerald-300 font-bold">Copy Security Rules</button>
                 </div>
               )}
-              {tab === "shortcuts" && <p>After installing WatchVault to your home screen, <strong>long-press the app icon</strong> on Android for <strong>Quick +1 Episode</strong>, <strong>Ongoing Series</strong>, and <strong>Add Title</strong> shortcuts—or tap the header <strong>⚡ Quick +1</strong> button anytime.</p>}
+              {tab === "shortcuts" && (
+                <div className="space-y-2">
+                  <p>For native Android Chrome long-press shortcuts (<strong>Quick +1</strong>, <strong>Ongoing</strong>, <strong>Add Title</strong>), save this file as <code>manifest.webmanifest</code> next to <code>index.html</code> in your GitHub repo and reinstall the PWA:</p>
+                  <pre className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 font-mono text-[10px] overflow-x-auto">{SAMPLE_MANIFEST_JSON}</pre>
+                  <button onClick={() => { copyToClipboard(SAMPLE_MANIFEST_JSON); showToast("Copied manifest.webmanifest!", "success"); }} className="px-3 py-1.5 rounded-lg bg-zinc-800 text-emerald-300 font-bold">Copy manifest.webmanifest</button>
+                </div>
+              )}
               {tab === "backup" && <p>Export JSON backups or CSV spreadsheets from <strong>Settings</strong>. Open <strong>Stats</strong> to download a PNG Share Card or generate a read-only <code>#share=...</code> link.</p>}
             </div>
           </div>
@@ -1234,7 +1235,7 @@ service cloud.firestore {
         if (q === "1") {
           setShowQuick(true);
         } else if (q === "ongoing") {
-          setFilterStatus("watching");
+          setFilterStatus("ongoing");
           setShowQuick(true);
         } else if (q === "add") {
           setShowAdd(true);
@@ -1299,7 +1300,8 @@ service cloud.firestore {
       };
 
       const handleAdd = async (raw) => {
-        const it = normalizeItem({ ...raw, id: "wv-" + Date.now(), updatedAt: new Date().toISOString() });
+        const now = new Date().toISOString();
+        const it = normalizeItem({ ...raw, id: "wv-" + Date.now(), createdAt: now, updatedAt: now });
         setItems((p) => [it, ...p]);
         await writeCloud(it);
         showToast(`Added "${it.title}"`, "success");
@@ -1353,7 +1355,7 @@ service cloud.firestore {
           <header className="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-xl border-b border-zinc-800">
             <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center"><Icon name="play" className="w-4 h-4 text-white fill-white ml-0.5" /></div>
+                <div className="w-8 h-8 rounded-xl bg-violet-600 flex items-center justify-center"><Icon name="play" className="w-4 h-4 text-white fill-white ml-0.5" /></div>
                 <span className="font-extrabold text-base text-white">WatchVault</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -1368,7 +1370,7 @@ service cloud.firestore {
                 <button type="button" onClick={() => setShowStats(true)} className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-amber-400" aria-label="Stats"><Icon name="barChart" className="w-4 h-4" /></button>
                 <button type="button" onClick={() => setShowHelp(true)} className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Help"><Icon name="help" className="w-4 h-4" /></button>
                 <button type="button" onClick={() => setShowSettings(true)} className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300" aria-label="Settings"><Icon name="settings" className="w-4 h-4" /></button>
-                <button type="button" onClick={() => setShowAdd(true)} className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1"><Icon name="plus" className="w-3.5 h-3.5" />Add</button>
+                <button type="button" onClick={() => setShowAdd(true)} className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center gap-1"><Icon name="plus" className="w-3.5 h-3.5" />Add</button>
               </div>
             </div>
           </header>
@@ -1376,7 +1378,7 @@ service cloud.firestore {
           <main className="max-w-6xl mx-auto px-4 pt-4 space-y-3.5">
             <div className="relative">
               <Icon name="search" className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title or platform..." className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-indigo-500" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title or platform..." className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white focus:outline-none focus:border-violet-500" />
             </div>
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
               {MEDIA_TYPES.map((t) => (
@@ -1384,9 +1386,9 @@ service cloud.firestore {
               ))}
             </div>
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-              <button onClick={() => setFilterStatus("all")} className={`px-3 py-1 rounded-xl text-xs font-semibold ${filterStatus === "all" ? "bg-indigo-600 text-white" : "bg-zinc-900 text-zinc-400"}`}>All ({items.length})</button>
+              <button onClick={() => setFilterStatus("all")} className={`px-3 py-1 rounded-xl text-xs font-semibold ${filterStatus === "all" ? "bg-violet-600 text-white" : "bg-zinc-900 text-zinc-400"}`}>All ({items.length})</button>
               {STATUS_OPTIONS.map((s) => (
-                <button key={s.id} onClick={() => setFilterStatus(s.id)} className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap ${filterStatus === s.id ? "bg-indigo-600 text-white" : "bg-zinc-900 text-zinc-400"}`}>{s.shortLabel}</button>
+                <button key={s.id} onClick={() => setFilterStatus(s.id)} className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap ${filterStatus === s.id ? "bg-violet-600 text-white" : "bg-zinc-900 text-zinc-400"}`}>{s.shortLabel}</button>
               ))}
             </div>
             {allTags.length > 0 && (
@@ -1408,7 +1410,7 @@ service cloud.firestore {
             <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-700 shadow-2xl flex items-center gap-3 animate-fade-up">
               <span className="text-xs font-semibold text-zinc-100">{toast.message}</span>
               {toast.onUndo && (
-                <button onClick={() => { toast.onUndo(); setToast(null); }} className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold flex items-center gap-1"><Icon name="undo" className="w-3 h-3" />Undo</button>
+                <button onClick={() => { toast.onUndo(); setToast(null); }} className="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-bold flex items-center gap-1"><Icon name="undo" className="w-3 h-3" />Undo</button>
               )}
             </div>
           )}
